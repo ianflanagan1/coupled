@@ -17,6 +17,10 @@ from typing import final
 
 import pytest
 
+# Every test here runs the coupled command as a program, a process of its own, so they are
+# integration tests: task test:all runs them, and task test:unit leaves them out.
+pytestmark = pytest.mark.integration
+
 SETTINGS = ".config/coupled.toml"
 DEMO = Path(__file__).parent.parent / "examples" / "demo"
 

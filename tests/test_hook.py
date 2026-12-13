@@ -15,6 +15,10 @@ from typing import final
 import msgspec
 import pytest
 
+# Every test here runs the coupled-hook command as a program, a process of its own, so they are
+# integration tests: task test:all runs them, and task test:unit leaves them out.
+pytestmark = pytest.mark.integration
+
 MARKED = "MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app"
 
 

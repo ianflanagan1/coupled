@@ -28,6 +28,7 @@ build-backend = "uv_build"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = ["--import-mode=importlib"]
+markers = ["integration: runs a command as a program, so task test:unit leaves it out"]
 
 [tool.ruff]
 line-length = 100
