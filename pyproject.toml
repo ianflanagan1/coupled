@@ -17,23 +17,12 @@ repo-settings = { git = "https://github.com/ianflanagan1/repo-settings", tag = "
 # repo-settings depends on it, and uv reads sources only from the project it's syncing.
 # COUPLED:git-default-branch-version: pyproject /tag = "([^"]+)"/
 git-default-branch = { git = "https://github.com/ianflanagan1/git-default-branch", tag = "v0.2.0" }
+python-preset-ianf-strict-2 = { git = "https://github.com/ianflanagan1/python-preset-ianf-strict-2", tag = "v0.1.5" }
 
 [dependency-groups]
-dev = ["pytest>=8", "ruff>=0.6"]
+# The preset's dependencies are the tools its tasks run, pinned, so uv.lock pins them here.
+dev = ["python-preset-ianf-strict-2"]
 
 [build-system]
 requires = ["uv_build>=0.9,<0.13"]
 build-backend = "uv_build"
-
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = ["--import-mode=importlib"]
-markers = ["integration: runs a command as a program, so task test:unit leaves it out"]
-
-[tool.ruff]
-line-length = 100
-# The demo stands in for another project, whose layout this project's formatter doesn't decide.
-extend-exclude = ["examples/demo"]
-
-[tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B"]
