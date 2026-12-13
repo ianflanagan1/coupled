@@ -52,11 +52,11 @@ table or array whose shape the input decides. The preset leaves `examples/`
 out of every check, since `examples/demo` stands in for another project.
 
 Parallel agent sessions each work in a slot of the agent worktree pool
-(`task agent:start`; see `~/projects/agent-worktrees/README.md`), configured by
+(`task agent:start`; see `~/projects/go/agent-worktrees/README.md`), configured by
 `.agent-worktrees.toml`. A slot is at `~/agent-worktrees/cli/coupled/slot-NN`, so a
 path to anything outside the repository must not be relative. Each slot builds
 its own `.venv` from `uv.lock`. `coupled-hook` runs from the main checkout's
 `.venv`, so a change made in a slot reaches Claude's hooks only once it lands
 and the main checkout's `.venv` is synced.
 
-@~/projects/agent-worktrees/AGENT.md
+@~/projects/go/agent-worktrees/AGENT.md

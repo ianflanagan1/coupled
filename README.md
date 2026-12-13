@@ -224,7 +224,7 @@ The tools, tasks and their settings come from python-preset-ianf-strict-2, which
 
 Before each commit the hook runs `task pre-commit`: it applies ruff's fixes and formatting, then runs the preset's lint, ruff, basedpyright, vulture, `uv audit` and the unit tests, and adds the fixers' changes to the commit. Stage everything first (`git add -A`): the hook refuses a commit that leaves changes unstaged or files untracked. `devbox run -- task check` is CI's version: it changes nothing, fails where a fixer would change a file, and runs the integration tests and `task markers` too, which builds the flake and lints this repository's markers with the command it packages. `devbox run -- task copy-demo` copies `examples/demo` into a new git repository and prints its path. `devbox run -- task --list` lists the rest.
 
-To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/agent-worktrees`; the other tasks work without it. `task setup` links the commands only in the main checkout, never in an agent slot.
+To run parallel Claude Code sessions, each in its own worktree, start each with `task agent:start` from the repository root. That needs the agent-worktrees repository checked out at `~/projects/go/agent-worktrees`; the other tasks work without it. `task setup` links the commands only in the main checkout, never in an agent slot.
 
 `examples/demo` is a small project using every form of marker and relation, in several comment syntaxes. Try the lint and the hooks on the copy `task copy-demo` makes: in place, the demo is inside this repository, whose settings exclude it.
 
