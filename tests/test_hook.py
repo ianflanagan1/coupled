@@ -174,3 +174,16 @@ def test_a_failure_is_told_to_the_user_and_lets_the_call_through() -> None:
     assert done.returncode == 0
     reply = msgspec.json.decode(done.stdout, type=dict[str, str])
     assert "The coupled hook failed" in reply["systemMessage"]
+
+
+@pytest.mark.usefixtures("repo")
+def test_a_failure_is_logged_with_its_trace_on_stderr() -> None:
+    done = subprocess.run(
+        [sys.executable, "-c", "from coupled.coupled_hook import main; main()"],
+        input="not json",
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert done.stderr.startswith("The coupled hook failed\nTraceback (most recent call last):")
+    assert "msgspec.DecodeError" in done.stderr

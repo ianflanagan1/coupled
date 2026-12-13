@@ -10,6 +10,7 @@ It doesn't see edits or reads made through Bash.
 """
 
 import json
+import logging
 import os
 from pathlib import Path
 
@@ -21,11 +22,15 @@ from coupled.orchestrators.hook import Hook
 
 _EDITS = ("Edit", "MultiEdit", "Write")
 
+# With no handler configured, logging's last resort writes each error and its trace to stderr.
+_LOG = logging.getLogger(__name__)
+
 
 def run(hook: Hook, event_text: str) -> int:
     try:
         output = _handle(hook, event_text)
     except Exception as error:  # The catch-all for the hook's one invocation.
+        _LOG.exception("The coupled hook failed")
         output = {
             "systemMessage": (
                 "The coupled hook failed, so it didn't check this call for COUPLED "
