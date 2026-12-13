@@ -48,7 +48,7 @@ def touched_keys(path: str, content: str, changes: list[Change]) -> list[str]:
     for change in changes:
         match change:
             case Replace(old, every):
-                ranges += _ranges_of(content, old, every)
+                ranges += _ranges_of(content, old, every=every)
             case Rewrite(new):
                 ranges += _changed_ranges(content, new)
             case _:
@@ -82,7 +82,7 @@ def keys_in(content: str) -> list[str]:
     return keys
 
 
-def _ranges_of(content: str, old: str, every: bool) -> list[tuple[int, int]]:
+def _ranges_of(content: str, old: str, *, every: bool) -> list[tuple[int, int]]:
     """The [first, last] line indexes of old in content: its first occurrence, or every one."""
     ranges: list[tuple[int, int]] = []
     start = content.find(old) if old else -1
@@ -120,8 +120,8 @@ class Group:
 
 _ACT = (
     "change them together so every relation still holds, then run `coupled`. Change a "
-    "group's table only if what must hold has changed, and once every site is reviewed, record "
-    "it with `coupled --update <key>`."
+    + "group's table only if what must hold has changed, and once every site is reviewed, record "
+    + "it with `coupled --update <key>`."
 )
 
 
@@ -130,8 +130,8 @@ def gate_reason(groups: list[Group], registry_file: str) -> str:
     keys = ", ".join(f"COUPLED:{group.key}:" for group in groups)
     head = (
         f"This edit touches lines marked {keys}, which must change together with the rest of "
-        "their group. Before changing them, read every site below and the group's table, "
-        f"{_ACT} Then retry this call."
+        + "their group. Before changing them, read every site below and the group's table, "
+        + f"{_ACT} Then retry this call."
     )
     return "\n\n".join([head, *(_describe(group, registry_file) for group in groups)])
 
@@ -140,8 +140,8 @@ def context(path: str, groups: list[Group], registry_file: str) -> str:
     """What the context hook tells Claude about the groups in the file at path."""
     head = (
         f"{path} has COUPLED markers: each marked line must change together with the rest of "
-        "its group. Before changing one, read every site of its group below and its table, "
-        f"{_ACT}"
+        + "its group. Before changing one, read every site of its group below and its table, "
+        + f"{_ACT}"
     )
     return "\n\n".join([head, *(_describe(group, registry_file) for group in groups)])
 

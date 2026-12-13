@@ -3,11 +3,11 @@ name = "coupled"
 version = "0.3.0"
 description = "Checks the COUPLED:<key>: <label> markers in a repository against its registry of groups, and gives Claude Code hooks for them."
 requires-python = ">=3.13"
-dependencies = ["cli-kit", "repo-settings"]
+dependencies = ["cli-kit", "repo-settings", "msgspec>=0.19"]
 
 [project.scripts]
 coupled = "coupled.__main__:main"
-coupled-hook = "coupled.__main__:hook"
+coupled-hook = "coupled.coupled_hook:main"
 
 [tool.uv.sources]
 # COUPLED:cli-kit-version: pyproject /tag = "([^"]+)"/

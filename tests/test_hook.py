@@ -40,7 +40,7 @@ class Repo:
     def hook(self, event: dict[str, object]) -> dict[str, object] | None:
         """The hook's JSON reply to event, or None if it said nothing."""
         done = subprocess.run(
-            [sys.executable, "-c", "from coupled.__main__ import hook; hook()"],
+            [sys.executable, "-c", "from coupled.coupled_hook import main; main()"],
             input=json.dumps(event),
             env={**os.environ, "TMPDIR": str(self.state)},
             capture_output=True,
@@ -161,7 +161,7 @@ def test_other_tools_and_events_pass_silently(repo: Repo) -> None:
 
 def test_a_failure_is_told_to_the_user_and_lets_the_call_through(repo: Repo) -> None:
     done = subprocess.run(
-        [sys.executable, "-c", "from coupled.__main__ import hook; hook()"],
+        [sys.executable, "-c", "from coupled.coupled_hook import main; main()"],
         input="not json",
         capture_output=True,
         text=True,

@@ -101,7 +101,7 @@ def _with_closer_problem(item: Placed, line: str, syntax: Syntax) -> Found:
         problems=(
             *found.problems,
             f"The regex holds `{closer}`, which closes the comment it's in. Write it so "
-            f"`{closer}` doesn't appear, even across its slashes, such as `\\s*` as `\\s{{0,}}`",
+            + f"`{closer}` doesn't appear, even across its slashes, such as `\\s*` as `\\s{{0,}}`",
         ),
     )
 
@@ -209,12 +209,12 @@ def check(
                     Problem(
                         registry_file,
                         f"There's no registry. Add {registry_file}, with `version = 1` and a "
-                        f"table for each group, such as {table_name(keys[0])}",
+                        + f"table for each group, such as {table_name(keys[0])}",
                     )
                 )
             return problems
         case Unparseable(reason):
-            return problems + [Problem(registry_file, f"Can't read the registry: {reason}")]
+            return [*problems, Problem(registry_file, f"Can't read the registry: {reason}")]
         case Registry():
             pass
         case _:
@@ -236,7 +236,7 @@ def check(
 
 _ONE_LINE_END = (
     "Drop the END closing this marker: its block is one line, which the marker describes "
-    "without one"
+    + "without one"
 )
 
 
@@ -258,7 +258,7 @@ def _site_problems(sites: list[Site]) -> list[Problem]:
                 Problem(
                     site.where,
                     "Put the code this marker describes on its line, or on the line after it, "
-                    "with no blank line between",
+                    + "with no blank line between",
                 )
             )
     return problems
@@ -290,6 +290,9 @@ def _message_problems(sites: list[Site], messages: Wanted) -> list[Problem]:
 
 
 _NO_LINE = "the marker describes no line"
+
+# The fewest sites a group can relate.
+_LEAST_SITES = 2
 
 
 @final
@@ -355,7 +358,7 @@ class _GroupCheck:
                     Problem(
                         site.where,
                         f"Another site of COUPLED:{self._key}: is labelled `{label}`, at "
-                        f"{first[label]}: give each site its own label",
+                        + f"{first[label]}: give each site its own label",
                     )
                 )
             else:
@@ -367,7 +370,7 @@ class _GroupCheck:
                     Problem(
                         self._where,
                         f"Drop `{label}` from `{field}`: {first[label]} marks it, so that's its "
-                        "site",
+                        + "site",
                     )
                 )
         elsewhere = "it's in another repository, which the lint doesn't read"
@@ -392,18 +395,18 @@ class _GroupCheck:
         named = [
             label for relation in self._group.relations for label in (relation.left, relation.right)
         ]
-        for label in dict.fromkeys(named):
-            if label not in known:
-                problems.append(
-                    Problem(
-                        self._where,
-                        f"No site is labelled `{label}`. Mark it `COUPLED:{self._key}: "
-                        f"{label}`, or if it can't hold a marker, give it the label in "
-                        f"`{HAS_NO_MARKER}` or `{HAS_NO_FILE}`, or if it's a site in "
-                        f"another repository that keeps this group, in `{IN_ANOTHER_REGISTRY}`; or "
-                        "fix the label here",
-                    )
-                )
+        problems.extend(
+            Problem(
+                self._where,
+                f"No site is labelled `{label}`. Mark it `COUPLED:{self._key}: "
+                + f"{label}`, or if it can't hold a marker, give it the label in "
+                + f"`{HAS_NO_MARKER}` or `{HAS_NO_FILE}`, or if it's a site in "
+                + "another repository that keeps this group, in "
+                + f"`{IN_ANOTHER_REGISTRY}`; or fix the label here",
+            )
+            for label in dict.fromkeys(named)
+            if label not in known
+        )
         return problems
 
     def _files_problems(self) -> list[Problem]:
@@ -414,7 +417,7 @@ class _GroupCheck:
                     Problem(
                         self._where,
                         f"`./{ref.path}` holds a marker of COUPLED:{self._key}:, so it can hold "
-                        f"one: mark `{label}` there and drop it from `{HAS_NO_MARKER}`",
+                        + f"one: mark `{label}` there and drop it from `{HAS_NO_MARKER}`",
                     )
                 )
             elif not ref.optional and isinstance(self._files.get(ref.path), Missing):
@@ -422,8 +425,8 @@ class _GroupCheck:
                     Problem(
                         ref.text(),
                         f"COUPLED:{self._key}: names this file, but it isn't there. Fix the "
-                        "path, or if the file is only sometimes there, such as an untracked "
-                        ".env, mark it optional: ./<path>?",
+                        + "path, or if the file is only sometimes there, such as an untracked "
+                        + ".env, mark it optional: ./<path>?",
                     )
                 )
         return problems
@@ -446,8 +449,8 @@ class _GroupCheck:
             problems.append(f"Use a regex in `{HAS_NO_MARKER}` only with {reads}")
         if kinds == [Kind.JUDGED] and not (self._group.why or "").strip():
             problems.append(
-                f'Say why these sites are coupled, as `why = "..."`: the lint can\'t compare '
-                f"what {ops[0]} relates, so `why` is all that tells a reviewer what must hold"
+                'Say why these sites are coupled, as `why = "..."`: the lint can\'t compare '
+                + f"what {ops[0]} relates, so `why` is all that tells a reviewer what must hold"
             )
         if kinds == [Kind.SET]:
             problems += self._read_both_ways()
@@ -474,12 +477,12 @@ class _GroupCheck:
         marked = [label for _, label in self._sites]
         unmarked = [label for label, _ in self._group.unmarked_labels()]
         members = set(marked) | set(unmarked)
-        if len(members) < 2:
+        if len(members) < _LEAST_SITES:
             result.append(
                 Problem(
                     self._where,
                     f"COUPLED:{self._key}: needs at least two sites, and has {len(members)}. "
-                    "Mark or label the others, or if it's been removed, remove its table",
+                    + "Mark or label the others, or if it's been removed, remove its table",
                 )
             )
         related = {label for relation in relations for label in (relation.left, relation.right)}
@@ -489,7 +492,7 @@ class _GroupCheck:
                     Problem(
                         site.where,
                         f"Nothing relates this site: name `{label}` in a relation of "
-                        f"{table_name(self._key)}",
+                        + f"{table_name(self._key)}",
                     )
                 )
         for label, field in self._group.unmarked_labels():
@@ -498,7 +501,7 @@ class _GroupCheck:
                     Problem(
                         self._where,
                         f"Nothing relates `{label}`, in `{field}`: name it in a relation of "
-                        f"{table_name(self._key)}",
+                        + f"{table_name(self._key)}",
                     )
                 )
         return result
@@ -512,10 +515,10 @@ class _GroupCheck:
             member = value_side(relation)
             for label in (relation.left, relation.right):
                 reads = as_value if label == member else as_set
-                reads.setdefault(label, relation.text())
+                _ = reads.setdefault(label, relation.text())
         return [
             f"Read `{label}` as one value or as a set of names, not both: `{value}` reads it "
-            f"as a value, and `{as_set[label]}` as a set"
+            + f"as a value, and `{as_set[label]}` as a set"
             for label, value in as_value.items()
             if label in as_set
         ]
@@ -538,7 +541,7 @@ class _GroupCheck:
             Problem(
                 site.where,
                 f"Drop the END closing this marker: COUPLED:{self._key}: {why}, so its marker "
-                "describes one line",
+                + "describes one line",
             )
             for site, label in self._sites
             if site.closed and len(site.block) > 1 and label in values
@@ -574,9 +577,9 @@ class _GroupCheck:
                         Problem(
                             site.where,
                             f"Can't read this site's value: {reason}. Pick it out with a "
-                            f"regex after the marker's label, `COUPLED:{self._key}: {label} "
-                            "/<regex>/`, or if the group's sites aren't single values, relate "
-                            "them with a set, text or judged op",
+                            + f"regex after the marker's label, `COUPLED:{self._key}: {label} "
+                            + "/<regex>/`, or if the group's sites aren't single values, relate "
+                            + "them with a set, text or judged op",
                         )
                     )
                 case _:
@@ -586,8 +589,8 @@ class _GroupCheck:
                 continue
             reading = read_file_value(text, ref.pointer, self._group.regex(label)) or Unreadable(
                 "it has more than one line: point at its value with #<pointer> if it's JSON, "
-                f'or pick it out with a regex, `{label} = {{ file = "{ref.text()}", '
-                "regex = '<regex>' }`"
+                + f'or pick it out with a regex, `{label} = {{ file = "{ref.text()}", '
+                + "regex = '<regex>' }`"
             )
             match reading:
                 case Value():
@@ -619,9 +622,9 @@ class _GroupCheck:
                         Problem(
                             site.where,
                             f"Can't read this site's members: {reason}. Pick each out with a "
-                            f"regex after the marker's label, `COUPLED:{self._key}: {label} "
-                            "/<regex>/`, or if they can't be picked out, relate the group's "
-                            "sites with a judged op",
+                            + f"regex after the marker's label, `COUPLED:{self._key}: {label} "
+                            + "/<regex>/`, or if they can't be picked out, relate the group's "
+                            + "sites with a judged op",
                         )
                     )
                 case _:
@@ -734,8 +737,8 @@ class _GroupCheck:
                     Problem(
                         where,
                         f"`{text}` doesn't hold with {other_where}: {shown}.{because} "
-                        f"Change the {things} so it holds; change the relation only if what "
-                        "must hold has changed",
+                        + f"Change the {things} so it holds; change the relation only if what "
+                        + "must hold has changed",
                     )
                 ]
             case Incomparable(reason):

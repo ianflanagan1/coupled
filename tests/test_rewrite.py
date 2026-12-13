@@ -16,25 +16,25 @@ def registry(groups: str) -> Registry:
 
 
 def test_the_pointer_names_what_to_search_for_and_where_the_group_is_described() -> None:
-    assert message("upload-limit", REGISTRY, None, True) == POINTER
+    assert message("upload-limit", REGISTRY, None, pointer=True) == POINTER
 
 
 def test_the_relations_can_be_given_alone() -> None:
-    assert message("upload-limit", REGISTRY, ">= app", False) == "Must be >= app."
+    assert message("upload-limit", REGISTRY, ">= app", pointer=False) == "Must be >= app."
 
 
 def test_the_relations_come_before_the_pointer() -> None:
-    assert message("upload-limit", REGISTRY, ">= app", True) == f"Must be >= app. {POINTER}"
+    assert message("upload-limit", REGISTRY, ">= app", pointer=True) == f"Must be >= app. {POINTER}"
 
 
 def test_with_neither_relations_nor_pointer_there_is_no_message() -> None:
-    assert message("upload-limit", REGISTRY, None, False) is None
+    assert message("upload-limit", REGISTRY, None, pointer=False) is None
 
 
 def test_a_site_s_relations_are_each_seen_from_it() -> None:
     group = registry(
         '["COUPLED:t:"]\nrelations = ["proxy >= app + 5", "proxy = limits"]\n'
-        'has-no-marker = { limits = "./limits.json#/t" }\n'
+        + 'has-no-marker = { limits = "./limits.json#/t" }\n'
     ).groups["t"]
     assert relations_of(group, "proxy") == ">= app + 5, = limits"
     assert relations_of(group, "app") == "<= proxy - 5"

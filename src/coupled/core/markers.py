@@ -140,14 +140,14 @@ def _marker(rest: str) -> tuple[Found, int]:
     if _OLD_TAG.match(rest):
         return Malformed(
             "Write a marker, `COUPLED:<key>: <label>`, and move the relation in brackets to the "
-            "group's table in the registry"
+            + "group's table in the registry"
         ), 0
     key = _KEY.match(rest)
     if key is None:
         return Malformed(
             "Malformed marker. Must be `COUPLED:<key>: <label>`, or `COUPLED:<key>:END` "
-            "closing a block, with a key and label of lowercase letters and digits, in words "
-            "joined by single hyphens"
+            + "closing a block, with a key and label of lowercase letters and digits, in words "
+            + "joined by single hyphens"
         ), 0
     after = rest[key.end() :]
     unlabelled = Marker(
@@ -156,7 +156,7 @@ def _marker(rest: str) -> tuple[Found, int]:
         None,
         (
             f"Label this site: `COUPLED:{key.group(1)}: <label>`, the name the registry's "
-            "relations give it",
+            + "relations give it",
         ),
     )
     if not after.strip() or after.lstrip().startswith(CLOSERS):
@@ -188,8 +188,8 @@ def _marker(rest: str) -> tuple[Found, int]:
             ), key.end()
         written = after[1:end]
         problems.append(
-            f"End the marker with `.` before the prose after it: "
-            f"`COUPLED:{key.group(1)}: {written}. <prose>`"
+            "End the marker with `.` before the prose after it: "
+            + f"`COUPLED:{key.group(1)}: {written}. <prose>`"
         )
     return Marker(key.group(1), label.group(), regex, tuple(problems)), key.end() + end
 
@@ -207,14 +207,14 @@ def _regex(text: str, key: str, label: str) -> tuple[str | None, int, str | None
             len(text.rstrip()),
             (
                 f"Close the regex after `{label}` with `/`: `COUPLED:{key}: {label} /<regex>/`, "
-                "writing a `/` in it as `\\/`"
+                + "writing a `/` in it as `\\/`"
             ),
         )
     regex = text[1:index]
     if not regex:
         return None, index + 1, f"Write a regex between the slashes after `{label}`, or drop them"
     try:
-        re.compile(regex)
+        _ = re.compile(regex)
     except re.error as error:
         return None, index + 1, f"Fix the regex /{regex}/ after `{label}`: {error}"
     return regex, index + 1, None
@@ -248,21 +248,23 @@ def _paired(placed: list[Placed]) -> list[Placed]:
         if inner:
             mine.append(
                 f"This block holds another of COUPLED:{key}: (line {placed[inner[0]].line + 1}): "
-                "blocks of one key can't nest"
+                + "blocks of one key can't nest"
             )
     for opening, closing in closes.items():
         for other, other_closing in closes.items():
             if opening < other < closing < other_closing:
                 problems[closing].append(
-                    f"Blocks can nest but not overlap: the block of COUPLED:"
-                    f"{key_of(placed[other].found)}: on line {placed[other].line + 1} runs on "
-                    "past this END"
+                    "Blocks can nest but not overlap: the block of COUPLED:"
+                    + f"{key_of(placed[other].found)}: on line {placed[other].line + 1} runs on "
+                    + "past this END"
                 )
     result: list[Placed] = []
     for position, item in enumerate(placed):
         if isinstance(item.found, End):
-            item = replace(item, found=End(item.found.key, tuple(problems[position])))
+            result.append(replace(item, found=End(item.found.key, tuple(problems[position]))))
         elif position in closes:
-            item = replace(item, close=placed[closes[position]].line)
-        result.append(item)
+            result.append(replace(item, close=placed[closes[position]].line))
+        else:
+            result.append(item)
+
     return result

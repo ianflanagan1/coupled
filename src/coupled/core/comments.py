@@ -57,12 +57,12 @@ _EXTENSIONS = (
     _each(
         _HASH,
         "py pyi pyw sh bash zsh fish ksh rb rake gemspec pl pm r yml yaml toml conf ex exs jl "
-        "cmake nim cr graphql gql tcl awk mk dockerfile coffee properties",
+        + "cmake nim cr graphql gql tcl awk mk dockerfile coffee properties",
     )
     | _each(
         _C,
         "c h cc cpp cxx hh hpp hxx mm cs java js mjs cjs jsx ts mts cts tsx go rs kt kts swift "
-        "scala sc dart groovy gradle proto zig jsonc json5 scss sass less styl sol",
+        + "scala sc dart groovy gradle proto zig jsonc json5 scss sass less styl sol",
     )
     | _each(_CSS, "css")
     | _each(_HASH_AND_C, "php phtml tf hcl")
@@ -90,7 +90,7 @@ _EXTENSIONS = (
 _NAMES = _each(
     _HASH,
     "dockerfile containerfile makefile gnumakefile justfile vagrantfile gemfile rakefile "
-    "brewfile procfile .env .gitignore .dockerignore .gitattributes .bashrc .zshrc .profile",
+    + "brewfile procfile .env .gitignore .dockerignore .gitattributes .bashrc .zshrc .profile",
 ) | _each(_INI, ".editorconfig .gitconfig")
 
 # The starts of file names whose rest varies, such as `Dockerfile.prod`, with their syntax.

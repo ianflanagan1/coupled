@@ -11,7 +11,11 @@ It doesn't see edits or reads made through Bash.
 
 import json
 import os
+from pathlib import Path
 
+import msgspec
+
+from coupled.core.decoded import as_list, as_table
 from coupled.core.hook import Change, Replace, Rewrite
 from coupled.orchestrators.hook import Hook
 
@@ -24,8 +28,8 @@ def run(hook: Hook, event_text: str) -> int:
     except Exception as error:  # The catch-all for the hook's one invocation.
         output = {
             "systemMessage": (
-                f"The coupled hook failed, so it didn't check this call for COUPLED "
-                f"groups: {error!r}"
+                "The coupled hook failed, so it didn't check this call for COUPLED "
+                + f"groups: {error!r}"
             )
         }
     if output is not None:
@@ -34,13 +38,13 @@ def run(hook: Hook, event_text: str) -> int:
 
 
 def _handle(hook: Hook, event_text: str) -> dict[str, object] | None:
-    event = json.loads(event_text)
-    if not isinstance(event, dict):
+    event = as_table(msgspec.json.decode(event_text, type=object))
+    if event is None:
         return None
-    tool_input = event.get("tool_input")
-    if not isinstance(tool_input, dict) or not tool_input.get("file_path"):
+    tool_input = as_table(event.get("tool_input"))
+    if tool_input is None or not tool_input.get("file_path"):
         return None
-    path = os.path.abspath(str(tool_input["file_path"]))
+    path = os.path.normpath(Path(str(tool_input["file_path"])).absolute())
     session = str(event.get("session_id", ""))
     name, tool = event.get("hook_event_name"), event.get("tool_name")
     if name == "PreToolUse" and tool in _EDITS:
@@ -65,11 +69,11 @@ def _handle(hook: Hook, event_text: str) -> dict[str, object] | None:
 def _changes(tool: str, tool_input: dict[str, object]) -> list[Change]:
     if tool == "Write":
         return [Rewrite(str(tool_input.get("content", "")))]
-    edits = tool_input.get("edits") if tool == "MultiEdit" else [tool_input]
-    if not isinstance(edits, list):
+    edits = as_list(tool_input.get("edits")) if tool == "MultiEdit" else [tool_input]
+    if edits is None:
         return []
+    tables = [table for table in map(as_table, edits) if table is not None]
     return [
-        Replace(str(edit.get("old_string", "")), bool(edit.get("replace_all")))
-        for edit in edits
-        if isinstance(edit, dict)
+        Replace(str(table.get("old_string", "")), bool(table.get("replace_all")))
+        for table in tables
     ]

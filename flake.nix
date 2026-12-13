@@ -18,9 +18,10 @@
       packages = forAllSystems (pkgs: rec {
         # Python and the tools the lint calls are pinned, so it behaves the same on macOS, Linux and CI.
         # cli-kit and git-default-branch use only the standard library, so their source on the path
-        # is all they need; repo-settings, which reads the settings file, also imports tomlkit.
+        # is all they need; repo-settings, which reads the settings file, also imports tomlkit, and
+        # coupled reads JSON and TOML with msgspec.
         coupled = let
-          python = pkgs.python313.withPackages (packages: [ packages.tomlkit ]);
+          python = pkgs.python313.withPackages (packages: [ packages.tomlkit packages.msgspec ]);
         in pkgs.writeShellApplication {
           name = "coupled";
           runtimeInputs = [ pkgs.git pkgs.gnugrep ];

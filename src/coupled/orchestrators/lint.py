@@ -86,7 +86,9 @@ class Lint:
         self._files = files
         self._settings = settings
 
-    def run(self, root: str, excludes: list[str], update: list[str], fix: bool) -> Report | Invalid:
+    def run(
+        self, root: str, excludes: list[str], update: list[str], *, fix: bool
+    ) -> Report | Invalid:
         """Lints the repository at root, leaving out the paths its settings exclude and the
         excludes given, after recording the groups of the keys in update as reviewed. Invalid,
         with nothing changed, when its settings can't be used."""

@@ -139,7 +139,7 @@ def compare(
                 Problem(
                     registry_file,
                     f"The reviewed section records COUPLED:{key}:, which has no table now. If "
-                    f"removing it was intended, {update(key)}",
+                    + f"removing it was intended, {update(key)}",
                 )
             )
             continue
@@ -149,7 +149,7 @@ def compare(
                 Problem(
                     table,
                     f"COUPLED:{key}: hasn't been reviewed. Check that its group holds"
-                    f"{_now(group)}, then {update(key)} to record it",
+                    + f"{_now(group)}, then {update(key)} to record it",
                 )
             )
             continue
@@ -158,8 +158,8 @@ def compare(
                 Problem(
                     table,
                     f"The table of COUPLED:{key}: has changed since it was last reviewed. If "
-                    f"every site and file holds as it's now written{_now(group)}, "
-                    f"{update(key)}",
+                    + f"every site and file holds as it's now written{_now(group)}, "
+                    + f"{update(key)}",
                 )
             )
         problems += _compare_sites(key, old[key].sites, group.sites)
@@ -169,19 +169,19 @@ def compare(
 def _compare_sites(
     key: str, then: tuple[ReviewedSite, ...], now: tuple[CurrentSite, ...]
 ) -> list[Problem]:
-    problems: list[Problem] = []
     before = {site.name: site for site in then}
     names = [site.site.name for site in now]
     wheres = [site.where for site in now]
-    for site in then:
-        if site.name not in names:
-            problems.append(
-                Problem(
-                    site.name,
-                    f"This site of COUPLED:{key}: was reviewed, but it's gone. If removing it "
-                    f"was intended, {update(key)}",
-                )
-            )
+    problems = [
+        Problem(
+            site.name,
+            f"This site of COUPLED:{key}: was reviewed, but it's gone. If removing it "
+            + f"was intended, {update(key)}",
+        )
+        for site in then
+        if site.name not in names
+    ]
+
     for site in now:
         old = before.get(site.site.name)
         if old is None:
@@ -189,7 +189,7 @@ def _compare_sites(
                 Problem(
                     site.where,
                     f"This site of COUPLED:{key}: hasn't been reviewed. Check that its group "
-                    f"holds, then {update(key)}",
+                    + f"holds, then {update(key)}",
                 )
             )
             continue
@@ -198,9 +198,9 @@ def _compare_sites(
                 Problem(
                     site.where,
                     f"Its unit has changed from {_unit(old.unit)} to {_unit(site.site.unit)} "
-                    "since it was last reviewed. The lint compares numbers without their units, "
-                    f"so convert this value, or the formulas of COUPLED:{key}:, to the old unit; "
-                    f"or if the group holds in the new one, {update(key)}",
+                    + "since it was last reviewed. The lint compares numbers without their units, "
+                    + f"so convert this value, or the formulas of COUPLED:{key}:, to the old unit; "
+                    + f"or if the group holds in the new one, {update(key)}",
                 )
             )
         if site.site.regex != old.regex:
@@ -208,8 +208,8 @@ def _compare_sites(
                 Problem(
                     site.where,
                     f"Its regex has changed from {_regex(old.regex)} to "
-                    f"{_regex(site.site.regex)} since it was last reviewed. Check that it picks "
-                    f"out the value or members COUPLED:{key}: relates, then {update(key)}",
+                    + f"{_regex(site.site.regex)} since it was last reviewed. Check that it picks "
+                    + f"out the value or members COUPLED:{key}: relates, then {update(key)}",
                 )
             )
         if site.site.block != old.block:
@@ -217,10 +217,10 @@ def _compare_sites(
             problems.append(
                 Problem(
                     site.where,
-                    f"It has changed since it was last reviewed. Read every site of "
-                    f"COUPLED:{key}: ({', '.join(others) or 'none other here'}, and its table "
-                    "in the registry), change them together so the group holds, then "
-                    f"{update(key)}",
+                    "It has changed since it was last reviewed. Read every site of "
+                    + f"COUPLED:{key}: ({', '.join(others) or 'none other here'}, and its table "
+                    + "in the registry), change them together so the group holds, then "
+                    + f"{update(key)}",
                 )
             )
     return problems

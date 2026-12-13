@@ -15,6 +15,8 @@ from dataclasses import dataclass
 from enum import IntEnum
 from typing import assert_never, final
 
+from coupled.core.decoded import as_list
+
 # The settings file's paths from the repository's root: in .config, which keeps the root tidy,
 # or at the root, where most tools keep theirs.
 FILE = ".config/coupled.toml"
@@ -111,8 +113,8 @@ def settings(read: Read | Invalid | None) -> Settings | Invalid:
 def _v1(table: dict[str, object], where: str) -> Settings | Invalid:
     if unknown := sorted(table.keys() - set(_KNOWN)):
         return Invalid(f"Unknown settings in {where}: {', '.join(unknown)}.", ())
-    exclude = table.get("exclude", [])
-    if not isinstance(exclude, list):
+    exclude = as_list(table.get("exclude", []))
+    if exclude is None:
         return Invalid(f"exclude in {where} must be a list of paths.", ())
     excludes: list[str] = []
     for path in exclude:

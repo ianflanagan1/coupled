@@ -1,6 +1,6 @@
 """Reading and writing files on the local disk."""
 
-import os
+from pathlib import Path
 from typing import final
 
 
@@ -8,13 +8,12 @@ from typing import final
 class LocalFiles:
     def read(self, path: str) -> str | None:
         try:
-            with open(path, encoding="utf-8") as f:
-                return f.read()
+            return Path(path).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError):
             return None
 
     def write(self, path: str, content: str) -> None:
         """Writes the file at path, making the directories above it that aren't there."""
-        os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-        with open(path, "w", encoding="utf-8") as f:
-            f.write(content)
+        file = Path(path)
+        file.parent.mkdir(parents=True, exist_ok=True)
+        _ = file.write_text(content, encoding="utf-8")

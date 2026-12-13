@@ -1,7 +1,9 @@
 """The coupled command line."""
 
-import os
+import argparse
 import re
+from pathlib import Path
+from typing import final
 
 from cli_kit import cli, outcome
 from cli_kit.outcome import Done, NothingToDo, Precondition
@@ -45,52 +47,69 @@ describes its group. Both are off by default. --fix writes the message.
 Exit status: 0 clean, 1 problems found, 2 usage error."""
 
 
+@final
+class _Arguments(argparse.Namespace):
+    list_keys: bool = False
+    fix: bool = False
+    dir: str = "."
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.x: list[str] = []
+        self.update: list[str] = []
+
+
 def run(lint: Lint, argv: list[str]) -> int:
     parser = cli.ArgumentParser(prog=_PROG, description=_DESCRIPTION)
-    parser.add_argument("-l", action="store_true", help="list every key and its sites")
-    parser.add_argument(
+    _ = parser.add_argument(
+        "-l", action="store_true", dest="list_keys", help="list every key and its sites"
+    )
+    _ = parser.add_argument(
         "-x",
         action="append",
         default=[],
         metavar="<path>",
         help="exclude a path prefix (relative to <dir>), besides the settings file's; repeatable",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--fix",
         action="store_true",
         help="write or drop the message after each marker's label, as the settings say, then check",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "--update",
         action="append",
         default=[],
         metavar="<key>",
         help="record the group of <key> as it is now in the registry's reviewed section, "
-        "once you've reviewed it, then check; repeatable",
+        + "once you've reviewed it, then check; repeatable",
     )
-    parser.add_argument(
+    _ = parser.add_argument(
         "dir", nargs="?", default=".", metavar="<dir>", help="directory to scan (default: .)"
     )
-    args = parser.parse_args(argv)
+    args = parser.parse_args(argv, namespace=_Arguments())
 
-    if not os.path.isdir(args.dir):
+    if not Path(args.dir).is_dir():
         parser.error(f"{args.dir} isn't a directory")
     for key in args.update:
         if re.fullmatch(NAME_PATTERN, key) is None:
             parser.error(f"--update takes a group's key, such as upload-limit, not {key}")
     excludes = [path.rstrip("/") for path in args.x]
     return cli.finish(
-        _PROG, lambda: _show(lint.run(args.dir, excludes, args.update, args.fix), args.l)
+        _PROG,
+        lambda: _show(
+            lint.run(args.dir, excludes, args.update, fix=args.fix), list_keys=args.list_keys
+        ),
     )
 
 
-def _show(report: Report | Invalid, list_keys: bool) -> Done | NothingToDo:
+def _show(report: Report | Invalid, *, list_keys: bool) -> Done | NothingToDo:
     if isinstance(report, Invalid):
         raise Precondition(report.message, *report.details)
     if list_keys:
         for key, wheres in report.keys:
             print(f"{key} ({len(wheres)})" + "".join("\n    " + where for where in wheres))
-    changes = []
+    changes: list[str] = []
     if report.fixed:
         changes.append(f"Fixed markers in {', '.join(report.fixed)}.")
     if report.updated:

@@ -40,11 +40,13 @@ fails until it's reviewed and recorded again.
 import hashlib
 import json
 import re
-import tomllib
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 from typing import final
 
+import msgspec
+
+from coupled.core.decoded import as_list, as_table
 from coupled.core.markers import NAME_PATTERN
 from coupled.core.relations import LABEL, Relation, parse_relation
 
@@ -108,7 +110,7 @@ def parse_remote(text: str) -> FileRef | None:
     match = _REMOTE_FILE.fullmatch(text)
     if match is None:
         return None
-    return FileRef(match.group(1), match.group(2), False, match.group(3))
+    return FileRef(match.group(1), match.group(2), optional=False, pointer=match.group(3))
 
 
 def parse_file(text: str) -> FileRef | None:
@@ -206,21 +208,22 @@ def table_name(key: str) -> str:
 
 def parse(text: str) -> Registry | Unparseable:
     try:
-        data = tomllib.loads(text)
-    except tomllib.TOMLDecodeError as error:
+        data = msgspec.toml.decode(text, type=dict[str, object])
+    except msgspec.DecodeError as error:
         return Unparseable(f"it isn't TOML: {error}")
     if data.get("version") != _VERSION:
         return Unparseable(f"it needs `version = {_VERSION}` at its top")
     groups: dict[str, Group] = {}
     problems: list[str] = []
-    for name, table in data.items():
+    for name, value in data.items():
         if name in ("version", "reviewed"):
             continue
         match = _GROUP.fullmatch(name)
-        if match is None or not isinstance(table, dict):
+        table = as_table(value)
+        if match is None or table is None:
             problems.append(
                 f"Drop `{name}`, or name a group's table as its markers are searched for: "
-                '["COUPLED:<key>:"]'
+                + '["COUPLED:<key>:"]'
             )
             continue
         groups[match.group(1)] = _group(match.group(1), table)
@@ -233,11 +236,13 @@ def _group(key: str, table: dict[str, object]) -> Group:
     if _SELECT in table:
         problems.append(
             f"Drop `{_SELECT}`, and give each site its regex: a marked site after its marker's "
-            "label, `COUPLED:<key>: <label> /<regex>/`, and a file in "
-            f"`{HAS_NO_MARKER}` as `<label> = {{ file = \"<file>\", regex = '<regex>' }}`"
+            + "label, `COUPLED:<key>: <label> /<regex>/`, and a file in "
+            + f"`{HAS_NO_MARKER}` as `<label> = {{ file = \"<file>\", regex = '<regex>' }}`"
         )
-    for field in sorted(table.keys() - {*_GROUP_FIELDS, _SELECT}):
-        problems.append(f"Drop `{field}`: a group's table holds {', '.join(_GROUP_FIELDS)}")
+    problems.extend(
+        f"Drop `{field}`: a group's table holds {', '.join(_GROUP_FIELDS)}"
+        for field in sorted(table.keys() - {*_GROUP_FIELDS, _SELECT})
+    )
     problems.extend(_order_problems(list(table)))
     relations: list[Relation] = []
     written = _strings(table.get("relations"), "relations", problems)
@@ -269,7 +274,7 @@ def _group(key: str, table: dict[str, object]) -> Group:
                 problems.append(
                     f"Give `{label}` one entry: it's in both `{labels[label]}` and `{field}`"
                 )
-            labels.setdefault(label, field)
+            _ = labels.setdefault(label, field)
     why = table.get("why")
     if not isinstance(why, str | None):
         problems.append("Write `why` as a string: why the sites must change together")
@@ -308,7 +313,7 @@ def _order_problems(fields: list[str]) -> list[str]:
             fields_in_order = ", ".join(_GROUP_FIELDS[:-1]) + f" and {_GROUP_FIELDS[-1]}"
             return [
                 f"Put `{expected}` before `{found}`: a group's table gives "
-                f"{fields_in_order}, in that order"
+                + f"{fields_in_order}, in that order"
             ]
     return []
 
@@ -327,9 +332,10 @@ def _unmarked(value: object) -> tuple[FileRef, str | None] | None:
     if isinstance(value, str):
         ref = parse_file(value)
         return None if ref is None else (ref, None)
-    if not isinstance(value, dict) or "file" not in value or set(value) - set(_FILE_TABLE_FIELDS):
+    table = as_table(value)
+    if table is None or "file" not in table or set(table) - set(_FILE_TABLE_FIELDS):
         return None
-    text, regex = value["file"], value.get("regex")
+    text, regex = table["file"], table.get("regex")
     if not isinstance(text, str) or not isinstance(regex, str | None):
         return None
     if regex is not None and _regex_error(regex) is not None:
@@ -343,7 +349,8 @@ def _regex_error(regex: str) -> str | None:
     if not regex:
         return "it's empty"
     try:
-        re.compile(regex)
+        _ = re.compile(regex)
+
     except re.error as error:
         return str(error)
     return None
@@ -362,33 +369,34 @@ _WHERE_FORM = "where it's set"
 
 def _file_advice(label: str, value: object) -> str:
     table = f"`{label} = {{ file = \"./<path>[?]\", regex = '<regex>' }}`"
-    if isinstance(value, dict):
-        extra = sorted(set(value) - set(_FILE_TABLE_FIELDS))
+    fields = as_table(value)
+    if fields is not None:
+        extra = sorted(set(fields) - set(_FILE_TABLE_FIELDS))
         if extra:
             return (
                 f"Drop `{extra[0]}` from `{label}` in `{HAS_NO_MARKER}`: a file's table holds "
-                f"file and regex, {table}"
+                + f"file and regex, {table}"
             )
-        regex = value.get("regex")
+        regex = fields.get("regex")
         if isinstance(regex, str) and (error := _regex_error(regex)) is not None:
             return f"Fix the regex /{regex}/ for `{label}` in `{HAS_NO_MARKER}`: {error}"
-        if "file" not in value:
+        if "file" not in fields:
             return f"Give `{label}` in `{HAS_NO_MARKER}` its file: {table}"
         if not isinstance(regex, str | None):
             return f"Write the regex for `{label}` in `{HAS_NO_MARKER}` as a string: {table}"
-        file = value["file"]
+        file = fields["file"]
         text = file if isinstance(file, str) else ""
     else:
         text = value if isinstance(value, str) else ""
     if text.startswith("//") and "?" in text:
         return (
             f"Drop the `?` from `{label}` in `{HAS_NO_MARKER}`: only a file in this "
-            "repository can be only sometimes there"
+            + "repository can be only sometimes there"
         )
     return (
         f'Write `{label}` in `{HAS_NO_MARKER}` as `{label} = "{_LOCAL_FORM}"`, or for a '
-        f'file in another repository, `{label} = "{_REMOTE_FORM}"`, or with a regex picking '
-        f"its value out, as {table}"
+        + f'file in another repository, `{label} = "{_REMOTE_FORM}"`, or with a regex picking '
+        + f"its value out, as {table}"
     )
 
 
@@ -396,8 +404,8 @@ def _repo_advice(label: str, value: object) -> str:
     if isinstance(value, str) and parse_remote(value) is not None:
         return (
             f"Write `{label}` in `{IN_ANOTHER_REGISTRY}` as the repository alone, "
-            f'`{label} = "{_REPO_FORM}"`, where `{label}` is a site of the group too; if that '
-            f"repository keeps no such group, give `{label}` its file in `{HAS_NO_MARKER}`"
+            + f'`{label} = "{_REPO_FORM}"`, where `{label}` is a site of the group too; if that '
+            + f"repository keeps no such group, give `{label}` its file in `{HAS_NO_MARKER}`"
         )
     return f'Write `{label}` in `{IN_ANOTHER_REGISTRY}` as `{label} = "{_REPO_FORM}"`'
 
@@ -417,17 +425,17 @@ def _entries[V](
     """Each site field gives a label to, with its value as parse_value reads it, in label
     order. form is how an entry is written, and advice says how to write one, given its label
     and value, when parse_value can't read it."""
-    value = table.get(field, {})
-    if not isinstance(value, dict):
+    entries = as_table(table.get(field, {}))
+    if entries is None:
         problems.append(f'Write `{field}` as a table by label: `{{ <label> = "{form}" }}`')
         return ()
     found: list[tuple[str, V]] = []
-    for label, entry in sorted(value.items()):
+    for label, entry in sorted(entries.items()):
         parsed = parse_value(entry)
         if LABEL.fullmatch(label) is None:
             problems.append(
                 f"Name each site in `{field}` by a label, in lowercase letters and digits "
-                f"joined by single hyphens: `{label}` isn't one"
+                + f"joined by single hyphens: `{label}` isn't one"
             )
         elif parsed is None:
             problems.append(advice(label, entry))
@@ -439,35 +447,41 @@ def _entries[V](
 def _strings(value: object, field: str, problems: list[str]) -> list[str]:
     if value is None:
         return []
-    if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
+    items = as_list(value)
+    strings = [] if items is None else [item for item in items if isinstance(item, str)]
+    if items is None or len(strings) != len(items):
         problems.append(f"Write `{field}` as a list of strings")
         return []
-    return [str(item) for item in value]
+    return strings
 
 
 def _reviewed(data: object) -> tuple[dict[str, Reviewed], list[str]]:
-    broken = (
+    broken: tuple[dict[str, Reviewed], list[str]] = (
         {},
         [
             f"Can't read the reviewed section. Delete it, from `{REVIEWED_HEADER[:30]}...`, then "
-            "review every group and rerun with --update"
+            + "review every group and rerun with --update"
         ],
     )
-    if not isinstance(data, dict):
+    groups = as_table(data)
+    if groups is None:
         return broken
     reviewed: dict[str, Reviewed] = {}
-    for name, table in data.items():
+    for name, written in groups.items():
         match = _GROUP.fullmatch(name)
-        if match is None or not isinstance(table, dict):
+        table = as_table(written)
+        if match is None or table is None:
             return broken
         definition = table.get("definition")
         if not isinstance(definition, str):
             return broken
         sites: list[ReviewedSite] = []
-        for site, fields in table.items():
+        for site, entry in table.items():
             if site == "definition":
                 continue
-            if not isinstance(fields, dict):
+            fields = as_table(entry)
+
+            if fields is None:
                 return broken
             unit, block, regex = fields.get("unit"), fields.get("block"), fields.get("regex")
             if not all(isinstance(value, str | None) for value in (unit, block, regex)):
@@ -494,7 +508,7 @@ def with_reviewed(text: str, reviewed: dict[str, Reviewed]) -> str:
     authored = "\n".join(lines[:cut]).rstrip() + "\n"
     if not reviewed:
         return authored
-    tables = []
+    tables: list[str] = []
     for key in sorted(reviewed):
         group = reviewed[key]
         rows = [f"[reviewed.{json.dumps(f'COUPLED:{key}:')}]"]
@@ -520,7 +534,7 @@ def entry_text(text: str, key: str) -> str | None:
     header may be written any way TOML allows, and it ends at the next header or the reviewed
     section's."""
     lines = text.splitlines()
-    table = {f"COUPLED:{key}:": {}}
+    table: dict[str, object] = {f"COUPLED:{key}:": {}}
     start = next((n for n, line in enumerate(lines) if _header(line) == table), None)
     if start is None:
         return None
@@ -540,8 +554,8 @@ def _header(line: str) -> dict[str, object] | None:
     if not line.lstrip().startswith("["):
         return None
     try:
-        return tomllib.loads(line)
-    except tomllib.TOMLDecodeError:
+        return msgspec.toml.decode(line, type=dict[str, object])
+    except msgspec.DecodeError:
         return None
 
 

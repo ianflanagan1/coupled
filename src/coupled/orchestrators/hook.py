@@ -5,6 +5,7 @@ the repository's settings exclude, files holding the ignore directive, and its r
 left alone."""
 
 import os
+from pathlib import Path
 from typing import Protocol, final
 
 from coupled.core import hook
@@ -95,7 +96,7 @@ class Hook:
     def _found(self, path: str) -> tuple[str | None, Settings] | None:
         """The root of the repository holding path, or None outside one, and its settings; or
         None if its settings leave path alone."""
-        root = self._repositories.root(os.path.dirname(path))
+        root = self._repositories.root(str(Path(path).parent))
         if root is None:
             return None, defaults()
         chosen = settings(
@@ -111,7 +112,7 @@ class Hook:
     def _groups(self, root: str | None, chosen: Settings, keys: list[str]) -> list[hook.Group]:
         if root is None:
             return [hook.Group(key, None, None) for key in keys]
-        text = self._files.read(os.path.join(root, chosen.registry_file))
+        text = self._files.read(root + "/" + chosen.registry_file)
         groups: list[hook.Group] = []
         ignored: dict[str, bool] = {}
         for key in keys:
@@ -121,7 +122,7 @@ class Hook:
                 if excluded(where, chosen.excludes) or where == chosen.registry_file:
                     continue
                 if where not in ignored:
-                    content = self._files.read(os.path.join(root, where))
+                    content = self._files.read(root + "/" + where)
                     ignored[where] = content is not None and ignores_file(content.splitlines())
                 if not ignored[where]:
                     sites.append(hit)

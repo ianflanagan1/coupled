@@ -148,11 +148,15 @@ def value_side(relation: Relation) -> str | None:
 LABEL = re.compile(NAME_PATTERN)
 _NUMBER = re.compile(r"\d[\d_]*(?:\.\d+)?")
 
+# How many words a relation has: its labels and op, then with a formula, its arith and number.
+_WITHOUT_FORMULA = 3
+_WITH_FORMULA = 5
+
 
 def parse_relation(text: str) -> Relation | str:
     """The relation text states, or a message saying how to write it."""
     words = text.split()
-    if len(words) not in (3, 5):
+    if len(words) not in (_WITHOUT_FORMULA, _WITH_FORMULA):
         return f"Write `{text}` as `<label> <op> <label> [<arith> <number>]`, separated by spaces"
     op = _op(words[1])
     if op is None:
@@ -161,11 +165,11 @@ def parse_relation(text: str) -> Relation | str:
         if LABEL.fullmatch(label) is None:
             return (
                 f"Name each site in `{text}` by its label, in lowercase letters and digits "
-                f"joined by single hyphens: `{label}` isn't one. A file that can't hold a "
-                "marker gets a label in `has-no-marker`"
+                + f"joined by single hyphens: `{label}` isn't one. A file that can't hold a "
+                + "marker gets a label in `has-no-marker`"
             )
     formula = None
-    if len(words) == 5:
+    if len(words) == _WITH_FORMULA:
         if words[3] not in [*Arith] or _NUMBER.fullmatch(words[4]) is None:
             return f"Write the formula of `{text}` as `<arith> <number>`, its arith one of + - * /"
         formula = Formula(Arith(words[3]), Decimal(words[4].replace("_", "")))

@@ -9,7 +9,10 @@ from dataclasses import dataclass
 from decimal import Decimal, DivisionByZero, InvalidOperation
 from typing import assert_never, final
 
+import msgspec
+
 from coupled.core.comments import Syntax, is_comment_line, strip_comment
+from coupled.core.decoded import as_list, as_table
 from coupled.core.markers import Placed
 from coupled.core.relations import Arith, Formula, SetOp, ValueOp
 
@@ -100,8 +103,8 @@ def block_lines(
     first = described_line(lines, marker.line, syntax)
     if first is None or (marker.close is not None and first > marker.close):
         return []
-    code = value_line(lines, marker.line, syntax) if first == marker.line else lines[first].strip()
-    assert code is not None
+    line = strip_comment(_head(lines[first]), syntax) if first == marker.line else lines[first]
+    code = line.strip()
     if marker.close is None:
         return [code]
     starts = {other.line for other in placed if first < other.line < marker.close}
@@ -121,15 +124,20 @@ def read_value(code: str, regex: str | None) -> Reading:
         if match is None:
             return Unreadable(f"the regex /{regex}/ doesn't match `{code}`")
         return Value(match.group(1) if match.re.groups else match.group())
-    quoted = _QUOTED.findall(code)
+    quoted = _quoted(code)
     if len(quoted) == 1:
-        return Value("".join(quoted[0]))
+        return Value(quoted[0])
     if len(quoted) > 1:
         return Unreadable(f"`{code}` has several quoted values")
     for pattern in (_IMAGE, _ASSIGNMENT, _DIRECTIVE):
         if (match := pattern.search(code)) is not None:
             return Value(match.group(1))
     return Unreadable(f"`{code}` has no single value")
+
+
+def _quoted(code: str) -> list[str]:
+    """The text inside each quoted literal in code."""
+    return ["".join(match.groups("")) for match in _QUOTED.finditer(code)]
 
 
 def read_file_value(content: str, pointer: str | None, regex: str | None) -> Reading | None:
@@ -145,11 +153,10 @@ def read_file_value(content: str, pointer: str | None, regex: str | None) -> Rea
     if pointer is None:
         lines = content.strip().splitlines()
         return Value(lines[0].strip()) if len(lines) == 1 else None
-    try:
-        node = json.loads(content)
-    except json.JSONDecodeError:
+    decoded = _decoded(content)
+    if decoded is None:
         return Unreadable("it isn't JSON, so a #<pointer> can't reach into it")
-    at = _resolve(node, pointer)
+    at = _resolve(decoded.node, pointer)
     if at is None:
         return Unreadable(f"it has nothing at #{pointer}")
     if not _is_scalar(at.node):
@@ -163,7 +170,7 @@ def read_members(block: tuple[str, ...], regex: str | None) -> Members | Unreada
     names: list[str] = []
     for line in block:
         if regex is None:
-            names += ["".join(quoted) for quoted in _QUOTED.findall(line)]
+            names += _quoted(line)
         else:
             names += [
                 match.group(1) if match.re.groups else match.group()
@@ -183,17 +190,18 @@ def read_file_members(content: str, pointer: str | None, regex: str | None) -> M
         return read_members(tuple(content.splitlines()), regex)
     if pointer is None:
         return Members(tuple(dict.fromkeys(text_of(content.splitlines()).lines)))
-    try:
-        node = json.loads(content)
-    except json.JSONDecodeError:
+    decoded = _decoded(content)
+    if decoded is None:
         return Unreadable("it isn't JSON, so a #<pointer> can't reach into it")
-    at = _resolve(node, pointer)
+    at = _resolve(decoded.node, pointer)
     if at is None:
         return Unreadable(f"it has nothing at #{pointer}")
-    if isinstance(at.node, dict):
-        return Members(tuple(str(key) for key in at.node))
-    if isinstance(at.node, list) and all(_is_scalar(item) for item in at.node):
-        return Members(tuple(dict.fromkeys(str(item) for item in at.node)))
+    table = as_table(at.node)
+    if table is not None:
+        return Members(tuple(table))
+    items = as_list(at.node)
+    if items is not None and all(_is_scalar(item) for item in items):
+        return Members(tuple(dict.fromkeys(str(item) for item in items)))
     return Unreadable(f"#{pointer} isn't a list of strings or numbers, or an object")
 
 
@@ -222,11 +230,10 @@ def unit_of(text: str) -> str | None:
 def json_at(content: str, pointer: str) -> str | None:
     """The JSON at pointer in content, written canonically, or None if content isn't JSON or has
     nothing there."""
-    try:
-        node = json.loads(content)
-    except json.JSONDecodeError:
+    decoded = _decoded(content)
+    if decoded is None:
         return None
-    at = _resolve(node, pointer)
+    at = _resolve(decoded.node, pointer)
     return None if at is None else json.dumps(at.node, sort_keys=True)
 
 
@@ -238,6 +245,14 @@ class _At:
     node: object
 
 
+def _decoded(content: str) -> _At | None:
+    """content as JSON decodes it, or None if it isn't JSON."""
+    try:
+        return _At(msgspec.json.decode(content, type=object))
+    except msgspec.DecodeError:
+        return None
+
+
 def _is_scalar(node: object) -> bool:
     return isinstance(node, str | int | float) and not isinstance(node, bool)
 
@@ -247,12 +262,13 @@ _ARRAY_INDEX = re.compile(r"0|[1-9][0-9]*")
 
 
 def _resolve(node: object, pointer: str) -> _At | None:
-    for token in pointer.lstrip("/").split("/"):
-        token = token.replace("~1", "/").replace("~0", "~")
-        if isinstance(node, dict) and token in node:
-            node = node[token]
-        elif isinstance(node, list) and _ARRAY_INDEX.fullmatch(token) and int(token) < len(node):
-            node = node[int(token)]
+    for escaped in pointer.lstrip("/").split("/"):
+        token = escaped.replace("~1", "/").replace("~0", "~")
+        table, items = as_table(node), as_list(node)
+        if table is not None and token in table:
+            node = table[token]
+        elif items is not None and _ARRAY_INDEX.fullmatch(token) and int(token) < len(items):
+            node = items[int(token)]
         else:
             return None
     return _At(node)
@@ -290,10 +306,10 @@ def compare(op: ValueOp, left: str, right: str, formula: Formula | None) -> Verd
     """
     if formula is not None:
         left_number, right_number = _number(left), _number(right)
-        for text, number in ((left, left_number), (right, right_number)):
-            if number is None:
-                return Incomparable(f"`{text}` isn't a number, so it can't take a formula")
-        assert left_number is not None and right_number is not None
+        if left_number is None:
+            return Incomparable(f"`{left}` isn't a number, so it can't take a formula")
+        if right_number is None:
+            return Incomparable(f"`{right}` isn't a number, so it can't take a formula")
         result = _apply(right_number, formula)
         if result is None:
             return Incomparable("the formula divides by zero")

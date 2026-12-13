@@ -46,7 +46,7 @@ _MESSAGE = re.compile(rf"\. (?:{_RELATIONS}(?: {_POINTER})?|{_POINTER})")
 type Wanted = dict[tuple[str, str], str]
 
 
-def message(key: str, registry_file: str, relations: str | None, pointer: bool) -> str | None:
+def message(key: str, registry_file: str, relations: str | None, *, pointer: bool) -> str | None:
     """The message with the site's relations, if any, and the pointer if it's on, or None if
     it has neither."""
     parts: list[str] = []
@@ -72,7 +72,7 @@ def wanted(
         if marker_message.relations:
             group = registry.groups.get(key) if isinstance(registry, Registry) else None
             relations = None if group is None else relations_of(group, label)
-        found = message(key, registry_file, relations, marker_message.pointer)
+        found = message(key, registry_file, relations, pointer=marker_message.pointer)
         if found is not None:
             result[(key, label)] = found
     return result
@@ -164,7 +164,7 @@ def written_after(after: str, wanted_message: str | None) -> str | None:
         wanted_text = ". " + wanted_message
         if after.startswith(wanted_text) and (found is None or found.end() == len(wanted_text)):
             return None
-        return wanted_text + (rest[1:] if rest.startswith(".") else rest)
+        return wanted_text + (rest.removeprefix("."))
     if found is None:
         return None
     if rest.startswith(" ") and rest.strip() and not rest.lstrip().startswith(CLOSERS):
