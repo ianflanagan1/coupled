@@ -57,10 +57,12 @@ tasks:
       - git add -A
 
   check:
-    desc: For CI. Fail where a fixer would change a file, lint, analyze and run every test; changes nothing
+    desc: For CI. Fail where a fixer would change a file, lint, analyze, run every test, then markers; changes nothing
     preconditions: *preset-installed
     cmds:
+      # The preset's check runs its own test:all, not this file's, so markers is named here too.
       - task -t {{shellQuote .PRESET_TASKS}} check
+      - task: markers
 
   fix:
     desc: Apply every fixer's fixes; fails only when a tool errors, never on a finding it can't fix
