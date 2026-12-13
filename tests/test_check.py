@@ -58,7 +58,7 @@ def test_a_relation_that_does_not_hold_is_reported_at_its_first_site() -> None:
     )
     assert messages_of(found) == [
         "nginx.conf:1 `proxy >= app` doesn't hold with app.py:1: 10m >= 12. Change the values "
-        "so it holds; change the relation only if what must hold has changed"
+        + "so it holds; change the relation only if what must hold has changed"
     ]
 
 
@@ -71,8 +71,8 @@ def test_a_relation_that_does_not_hold_says_why_its_sites_are_coupled() -> None:
     )
     assert messages_of(found) == [
         "nginx.conf:1 `proxy >= app` doesn't hold with app.py:1: 10m >= 12. They're coupled "
-        "because nginx rejects a larger body before the app sees it. Change the values so it "
-        "holds; change the relation only if what must hold has changed"
+        + "because nginx rejects a larger body before the app sees it. Change the values so it "
+        + "holds; change the relation only if what must hold has changed"
     ]
 
 
@@ -92,9 +92,9 @@ def test_a_label_no_site_has_is_reported() -> None:
     found = problems(UPLOAD_FILES, UPLOAD.replace("app", "application"), {}, OFF)
     assert (
         'coupled-registry.toml ["COUPLED:upload-limit:"] No site is labelled `application`. Mark '
-        "it `COUPLED:upload-limit: application`, or if it can't hold a marker, give it the label "
-        "in `has-no-marker` or `has-no-file`, or if it's a site in another repository that "
-        "keeps this group, in `in-another-registry`; or fix the label here"
+        + "it `COUPLED:upload-limit: application`, or if it can't hold a marker, give it the label "
+        + "in `has-no-marker` or `has-no-file`, or if it's a site in another repository that "
+        + "keeps this group, in `in-another-registry`; or fix the label here"
     ) in messages_of(found)
 
 
@@ -127,7 +127,7 @@ def test_every_relation_of_a_group_is_compared() -> None:
     }
     groups = (
         '["COUPLED:node-version:"]\nrelations = ["docker = ci", "nvmrc = ci"]\n'
-        'has-no-marker = { nvmrc = "./.nvmrc" }\n'
+        + 'has-no-marker = { nvmrc = "./.nvmrc" }\n'
     )
     assert problems(files, groups, {".nvmrc": Content("24.22\n")}, OFF) == []
     found = problems(files, groups, {".nvmrc": Content("22\n")}, OFF)
@@ -139,7 +139,7 @@ def test_every_relation_of_a_group_is_compared() -> None:
 def test_a_file_s_value_is_read_at_its_pointer() -> None:
     groups = (
         '["COUPLED:upload-limit:"]\nrelations = ["proxy = limits"]\n'
-        'has-no-marker = { limits = "./limits.json#/upload_mb" }\n'
+        + 'has-no-marker = { limits = "./limits.json#/upload_mb" }\n'
     )
     files = {"nginx.conf": UPLOAD_FILES["nginx.conf"]}
     assert problems(files, groups, {"limits.json": Content('{"upload_mb": 10}')}, OFF) == []
@@ -150,7 +150,7 @@ def test_a_file_s_value_is_read_at_its_pointer() -> None:
 def test_a_file_s_regex_picks_its_value_out_of_its_lines() -> None:
     groups = (
         '["COUPLED:upload-limit:"]\nrelations = ["app = env"]\n'
-        "has-no-marker = { env = { file = \"./.env\", regex = '^UPLOAD_MB=(\\d+)' } }\n"
+        + "has-no-marker = { env = { file = \"./.env\", regex = '^UPLOAD_MB=(\\d+)' } }\n"
     )
     files = {"app.py": UPLOAD_FILES["app.py"]}
     env: dict[str, FileRead] = {".env": Content("NAME=x\nUPLOAD_MB=8\n")}
@@ -162,7 +162,7 @@ def test_a_file_s_regex_picks_its_value_out_of_its_lines() -> None:
 def test_a_file_picked_out_by_both_a_pointer_and_a_regex_is_reported() -> None:
     groups = (
         '["COUPLED:upload-limit:"]\nrelations = ["app = limits"]\n'
-        "has-no-marker = { limits = { file = './limits.json#/upload_mb', regex = '(\\d+)' } }\n"
+        + "has-no-marker = { limits = { file = './limits.json#/upload_mb', regex = '(\\d+)' } }\n"
     )
     found = problems(
         {"app.py": UPLOAD_FILES["app.py"]}, groups, {"limits.json": Content("{}")}, OFF
@@ -175,15 +175,15 @@ def test_a_file_that_holds_a_marker_of_the_group_cannot_be_said_to_have_no_comme
     found = problems(UPLOAD_FILES, groups, {"app.py": Content(UPLOAD_FILES["app.py"])}, OFF)
     assert (
         'coupled-registry.toml ["COUPLED:upload-limit:"] `./app.py` holds a marker of '
-        "COUPLED:upload-limit:, so it can hold one: mark `limit` there and drop it from "
-        "`has-no-marker`"
+        + "COUPLED:upload-limit:, so it can hold one: mark `limit` there and drop it from "
+        + "`has-no-marker`"
     ) in messages_of(found)
 
 
 def test_a_missing_file_is_reported_unless_it_is_optional() -> None:
     groups = (
         '["COUPLED:v:"]\nrelations = ["a = nvmrc", "a = env"]\n'
-        'has-no-marker = { nvmrc = "./.nvmrc", env = "./.env?" }\n'
+        + 'has-no-marker = { nvmrc = "./.nvmrc", env = "./.env?" }\n'
     )
     files = {"a.txt": "X = 1  # COUPLED:v: a"}
     found = problems(files, groups, {".nvmrc": Missing(), ".env": Missing()}, OFF)
@@ -193,7 +193,7 @@ def test_a_missing_file_is_reported_unless_it_is_optional() -> None:
 def test_a_group_of_files_alone_needs_no_marker() -> None:
     groups = (
         '["COUPLED:v:"]\nrelations = ["nvmrc = tools"]\n'
-        'has-no-marker = { nvmrc = "./.nvmrc", tools = "./.tool-version" }\n'
+        + 'has-no-marker = { nvmrc = "./.nvmrc", tools = "./.tool-version" }\n'
     )
     others: dict[str, FileRead] = {".nvmrc": Content("24\n"), ".tool-version": Content("24\n")}
     assert problems({}, groups, others, OFF) == []
@@ -275,7 +275,7 @@ relations = ["web subset-of app"]
 STATUS_FILES = {
     "app.py": (
         "# COUPLED:status: app\nclass Status(StrEnum):\n"
-        '    PENDING = "pending"\n    STORED = "stored"\n# COUPLED:status:END'
+        + '    PENDING = "pending"\n    STORED = "stored"\n# COUPLED:status:END'
     ),
     "web.ts": '// COUPLED:status: web\nexport type Status = "pending" | "stored";',
 }
@@ -290,7 +290,7 @@ def test_a_set_relation_that_does_not_hold_names_what_only_one_site_holds() -> N
     found = problems({**STATUS_FILES, "web.ts": web}, STATUS, {}, OFF)
     assert messages_of(found) == [
         "web.ts:1 `web subset-of app` doesn't hold with app.py:1: `archived` is only here. "
-        "Change the members so it holds; change the relation only if what must hold has changed"
+        + "Change the members so it holds; change the relation only if what must hold has changed"
     ]
 
 
@@ -301,7 +301,7 @@ def test_an_end_closing_a_block_of_one_line_is_reported() -> None:
     found = problems({**STATUS_FILES, "web.ts": web}, STATUS, {}, OFF)
     assert messages_of(found) == [
         "web.ts:1 Drop the END closing this marker: its block is one line, which the marker "
-        "describes without one"
+        + "describes without one"
     ]
 
 
@@ -313,7 +313,7 @@ def test_an_end_closing_one_line_of_a_value_group_is_reported_once() -> None:
     found = messages_of(problems(files, UPLOAD, {}, OFF))
     assert [m for m in found if "Drop the END" in m] == [
         "app.py:1 Drop the END closing this marker: its block is one line, which the marker "
-        "describes without one"
+        + "describes without one"
     ]
 
 
@@ -324,7 +324,7 @@ def test_an_end_closing_a_block_of_several_lines_is_fine() -> None:
 def test_a_site_s_members_are_compared_with_a_file_s() -> None:
     groups = (
         '["COUPLED:status:"]\nrelations = ["web subset-of app", "statuses same-set app"]\n'
-        'has-no-marker = { statuses = "./statuses.json#/all" }\n'
+        + 'has-no-marker = { statuses = "./statuses.json#/all" }\n'
     )
     same: dict[str, FileRead] = {"statuses.json": Content('{"all": ["stored", "pending"]}')}
     assert problems(STATUS_FILES, groups, same, OFF) == []
@@ -332,7 +332,7 @@ def test_a_site_s_members_are_compared_with_a_file_s() -> None:
     found = problems(STATUS_FILES, groups, fewer, OFF)
     assert messages_of(found)[0].startswith(
         "./statuses.json#/all `statuses same-set app` doesn't hold with app.py:1: `stored` is "
-        "only there."
+        + "only there."
     )
 
 
@@ -358,15 +358,15 @@ def test_a_value_that_is_not_a_member_names_the_set() -> None:
     }
     assert messages_of(problems(files, DEFAULT_STATUS, {}, OFF)) == [
         "config.py:1 `default member-of app` doesn't hold with app.py:1: `new` isn't among "
-        "`pending`, `stored`. Change the value or the members so it holds; change the relation "
-        "only if what must hold has changed"
+        + "`pending`, `stored`. Change the value or the members so it holds; change the relation "
+        + "only if what must hold has changed"
     ]
 
 
 def test_a_set_has_a_member_read_from_a_file() -> None:
     groups = (
         '["COUPLED:status:"]\nrelations = ["app has-member default"]\n'
-        'has-no-marker = { default = "./status" }\n'
+        + 'has-no-marker = { default = "./status" }\n'
     )
     app = {"app.py": STATUS_FILES["app.py"]}
     assert problems(app, groups, {"status": Content("stored\n")}, OFF) == []
@@ -388,8 +388,8 @@ def test_a_site_read_both_as_a_value_and_as_a_set_is_reported() -> None:
     found = messages_of(problems(DEFAULT_STATUS_FILES, groups, {}, OFF))
     assert found == [
         f'{REGISTRY} ["COUPLED:status:"] Read `default` as one value or as a set of names, '
-        "not both: `default member-of app` reads it as a value, and `web subset-of default` as "
-        "a set"
+        + "not both: `default member-of app` reads it as a value, and `web subset-of default` as "
+        + "a set"
     ]
 
 
@@ -406,12 +406,12 @@ def test_a_marker_s_regex_picks_each_of_its_site_s_members() -> None:
     files = {
         "model.py": (
             "# COUPLED:columns: model /^(\\w+): /\nclass Upload:\n"
-            "    id: str\n    size_bytes: int\n"
-            "# COUPLED:columns:END"
+            + "    id: str\n    size_bytes: int\n"
+            + "# COUPLED:columns:END"
         ),
         "table.sql": (
             "-- COUPLED:columns: table /^([a-z_]+) /\nCREATE TABLE uploads (\n    id TEXT,\n"
-            "    size_bytes INTEGER\n);\n-- COUPLED:columns:END"
+            + "    size_bytes INTEGER\n);\n-- COUPLED:columns:END"
         ),
     }
     groups = '["COUPLED:columns:"]\nrelations = ["model same-set table"]\n'
@@ -441,7 +441,7 @@ STEPS_FILES = {
     ),
     "release.yml": (
         "      # COUPLED:setup: release\n      - uses: actions/checkout@v4\n\n"
-        "      - run: npm ci\n      # COUPLED:setup:END"
+        + "      - run: npm ci\n      # COUPLED:setup:END"
     ),
 }
 
@@ -455,15 +455,15 @@ def test_text_that_differs_is_reported_with_the_first_line_that_does() -> None:
     found = problems({**STEPS_FILES, "release.yml": release}, STEPS, {}, OFF)
     assert messages_of(found) == [
         "ci.yml:1 `ci same-text release` doesn't hold with release.yml:1: `- run: npm ci` here "
-        "is `- run: npm install` there. Change the text so it holds; change the relation only if "
-        "what must hold has changed"
+        + "is `- run: npm install` there. Change the text so it holds; change the relation only if "
+        + "what must hold has changed"
     ]
 
 
 def test_a_site_s_text_is_compared_with_a_file_s() -> None:
     groups = (
         '["COUPLED:setup:"]\nrelations = ["ci same-text steps"]\n'
-        'has-no-marker = { steps = "./steps.txt" }\n'
+        + 'has-no-marker = { steps = "./steps.txt" }\n'
     )
     files = {"ci.yml": STEPS_FILES["ci.yml"]}
     steps: dict[str, FileRead] = {
@@ -479,11 +479,11 @@ def test_the_markers_of_sites_inside_a_block_are_not_part_of_its_text() -> None:
     files = {
         "ci.yml": (
             "# COUPLED:setup: ci\n- uses: actions/setup-node@v4\n"
-            '  node-version: "24"  # COUPLED:node: ci\n# COUPLED:setup:END'
+            + '  node-version: "24"  # COUPLED:node: ci\n# COUPLED:setup:END'
         ),
         "release.yml": (
             "# COUPLED:setup: release\n- uses: actions/setup-node@v4\n"
-            '  node-version: "24"  # COUPLED:node: release. Pinned.\n# COUPLED:setup:END'
+            + '  node-version: "24"  # COUPLED:node: release. Pinned.\n# COUPLED:setup:END'
         ),
     }
     groups = STEPS + '["COUPLED:node:"]\nrelations = ["ci = release"]\n'
@@ -568,7 +568,8 @@ def test_with_messages_off_a_marker_with_a_message_is_reported() -> None:
         + '. Change only with every "COUPLED:upload-limit:" site, per coupled-registry.toml.',
     }
     [problem] = problems(written, UPLOAD, {}, OFF)
-    assert problem.where == "app.py:1" and "--fix does it" in problem.message
+    assert problem.where == "app.py:1"
+    assert "--fix does it" in problem.message
 
 
 def test_a_registry_that_cannot_be_read_is_reported() -> None:
@@ -611,7 +612,7 @@ def test_a_site_with_no_file_that_is_also_marked_is_reported() -> None:
     found = problems(files, GOOGLE, {}, OFF)
     assert messages_of(found) == [
         'coupled-registry.toml ["COUPLED:oauth-redirect:"] Drop `google` from `has-no-file`: '
-        "doc.md:1 marks it, so that's its site"
+        + "doc.md:1 marks it, so that's its site"
     ]
 
 
@@ -620,19 +621,21 @@ def test_a_site_with_no_file_that_nothing_relates_is_reported() -> None:
     found = problems(UPLOAD_FILES, groups, {}, OFF)
     assert messages_of(found) == [
         'coupled-registry.toml ["COUPLED:upload-limit:"] Nothing relates `cdn`, in '
-        '`has-no-file`: name it in a relation of ["COUPLED:upload-limit:"]'
+        + '`has-no-file`: name it in a relation of ["COUPLED:upload-limit:"]'
     ]
 
 
 def test_a_regex_for_a_file_in_another_repository_is_reported() -> None:
     groups = (
         '["COUPLED:upload-limit:"]\nrelations = ["app = api"]\n'
-        "has-no-marker = { api = { file = '//github.com/me/api/limits.txt', regex = '(\\d+)' } }\n"
+        + "has-no-marker = { api = { file = '//github.com/me/api/limits.txt', "
+        + "regex = '(\\d+)' } }\n"
     )
     found = problems({"app.py": UPLOAD_FILES["app.py"]}, groups, {}, OFF)
     assert any(
         "Drop the regex from `api` in `has-no-marker`: it's in another repository, which the "
-        "lint doesn't read" in m
+        + "lint doesn't read"
+        in m
         for m in messages_of(found)
     )
 
@@ -646,10 +649,10 @@ def test_sites_with_no_file_are_listed_as_not_checked() -> None:
 def test_a_repository_one_group_names_several_sites_in_is_listed_once() -> None:
     parsed = parse(
         "version = 1\n"
-        '["COUPLED:schema:"]\nrelations = ["x same-shape a", "x same-shape b"]\n'
-        'has-no-marker = { a = "//github.com/me/rules/a.json" }\n'
-        'in-another-registry = { b = "//github.com/me/rules" }\n'
-        'why = "both read one listing"\n'
+        + '["COUPLED:schema:"]\nrelations = ["x same-shape a", "x same-shape b"]\n'
+        + 'has-no-marker = { a = "//github.com/me/rules/a.json" }\n'
+        + 'in-another-registry = { b = "//github.com/me/rules" }\n'
+        + 'why = "both read one listing"\n'
     )
     assert isinstance(parsed, Registry)
     assert unchecked(parsed) == ["github.com/me/rules"]
@@ -658,9 +661,9 @@ def test_a_repository_one_group_names_several_sites_in_is_listed_once() -> None:
 def test_a_file_one_group_names_twice_is_read_once() -> None:
     parsed = parse(
         "version = 1\n"
-        '["COUPLED:v:"]\nrelations = ["ax = b", "ay = c"]\n'
-        'has-no-marker = { ax = "./a.json#/x", ay = "./a.json#/y", b = "./b.json", '
-        'c = "./c.json" }\n'
+        + '["COUPLED:v:"]\nrelations = ["ax = b", "ay = c"]\n'
+        + 'has-no-marker = { ax = "./a.json#/x", ay = "./a.json#/y", b = "./b.json", '
+        + 'c = "./c.json" }\n'
     )
     assert isinstance(parsed, Registry)
     assert file_paths(parsed) == ["a.json", "b.json", "c.json"]

@@ -104,8 +104,8 @@ def test_a_group_s_table_gives_its_relations_labelled_files_and_their_regexes() 
     assert group.problems == ()
     assert group.relations[0] == Relation("proxy", ValueOp.GE, "app", None)
     assert group.local_files == (
-        ("env", FileRef(None, ".env", True, None)),
-        ("limits", FileRef(None, "limits.json", False, "/upload_mb")),
+        ("env", FileRef(None, ".env", optional=True, pointer=None)),
+        ("limits", FileRef(None, "limits.json", optional=False, pointer="/upload_mb")),
     )
     assert group.regex("env") == "MAX=(\\d+)"
     assert group.regex("limits") is None
@@ -119,10 +119,10 @@ def test_a_file_s_regex_is_part_of_its_group_s_definition() -> None:
 def test_a_file_s_table_may_leave_out_its_regex() -> None:
     group = registry(
         'version = 1\n["COUPLED:o:"]\nrelations = ["a = env"]\n'
-        'has-no-marker = { env = { file = "./.env" } }\n'
+        + 'has-no-marker = { env = { file = "./.env" } }\n'
     ).groups["o"]
     assert group.problems == ()
-    assert group.local_files == (("env", FileRef(None, ".env", False, None)),)
+    assert group.local_files == (("env", FileRef(None, ".env", optional=False, pointer=None)),)
     assert group.regex("env") is None
 
 
@@ -143,7 +143,7 @@ def test_a_file_s_table_must_give_its_file_and_only_file_and_regex() -> None:
         "Drop `pattern`" in problem
         for problem in group_of(
             'relations = ["a = env"]\n'
-            "has-no-marker = { env = { file = './.env', regex = 'x', pattern = 'y' } }"
+            + "has-no-marker = { env = { file = './.env', regex = 'x', pattern = 'y' } }"
         )
     )
 
@@ -159,25 +159,26 @@ def test_a_file_s_regex_that_does_not_compile_is_reported() -> None:
 
 def test_a_select_table_asks_for_each_regex_to_move_to_its_site() -> None:
     [problem] = group_of('relations = ["a = b"]\nselect = { a = "x" }')
-    assert "after its marker's label" in problem and "regex = '<regex>'" in problem
+    assert "after its marker's label" in problem
+    assert "regex = '<regex>'" in problem
 
 
 def test_a_file_in_another_repository_that_keeps_no_group_is_given_a_label() -> None:
     group = registry(
         'version = 1\n["COUPLED:o:"]\nrelations = ["writer same-shape schema"]\n'
-        'has-no-marker = { schema = "//github.com/o/n/schema.json#/defs" }\nwhy = "x"\n'
+        + 'has-no-marker = { schema = "//github.com/o/n/schema.json#/defs" }\nwhy = "x"\n'
     ).groups["o"]
     assert group.problems == ()
     assert group.local_files == ()
     assert group.remote_files == (
-        ("schema", FileRef("github.com/o/n", "schema.json", False, "/defs")),
+        ("schema", FileRef("github.com/o/n", "schema.json", optional=False, pointer="/defs")),
     )
 
 
 def test_a_site_of_another_repository_that_keeps_the_group_is_named_by_its_repository() -> None:
     group = registry(
         'version = 1\n["COUPLED:o:"]\nrelations = ["writer same-shape schema"]\n'
-        'in-another-registry = { schema = "//github.com/o/n" }\nwhy = "x"\n'
+        + 'in-another-registry = { schema = "//github.com/o/n" }\nwhy = "x"\n'
     ).groups["o"]
     assert group.problems == ()
     assert group.other_registries == (("schema", "github.com/o/n"),)
@@ -186,7 +187,7 @@ def test_a_site_of_another_repository_that_keeps_the_group_is_named_by_its_repos
 def test_a_group_s_table_names_where_each_site_with_no_file_is_set() -> None:
     group = registry(
         'version = 1\n["COUPLED:o:"]\nrelations = ["app = google"]\n'
-        'has-no-file = { google = "Google Cloud console > Credentials" }\n'
+        + 'has-no-file = { google = "Google Cloud console > Credentials" }\n'
     ).groups["o"]
     assert group.no_file_sites == (("google", "Google Cloud console > Credentials"),)
     assert group.problems == ()
@@ -195,9 +196,9 @@ def test_a_group_s_table_names_where_each_site_with_no_file_is_set() -> None:
 def test_a_labelled_site_written_in_the_wrong_form_is_reported() -> None:
     assert group_of('relations = ["a = b"]\nhas-no-marker = { b = "f" }') == (
         'Write `b` in `has-no-marker` as `b = "./<path>[?][#<pointer>]"`, or for a file '
-        'in another repository, `b = "//<git-host>/<owner>/<name>/<path>[#<pointer>]"`, or '
-        "with a regex picking its value out, as "
-        "`b = { file = \"./<path>[?]\", regex = '<regex>' }`",
+        + 'in another repository, `b = "//<git-host>/<owner>/<name>/<path>[#<pointer>]"`, or '
+        + "with a regex picking its value out, as "
+        + "`b = { file = \"./<path>[?]\", regex = '<regex>' }`",
     )
     assert group_of('relations = ["a = b"]\nin-another-registry = { b = "./f" }') == (
         'Write `b` in `in-another-registry` as `b = "//<git-host>/<owner>/<name>"`',
@@ -205,7 +206,7 @@ def test_a_labelled_site_written_in_the_wrong_form_is_reported() -> None:
     assert group_of('relations = ["a = b"]\nin-another-registry = { b = "//github.com/o/n/f?" }')
     assert group_of('relations = ["a = google"]\nhas-no-file = { Google = "x", google = " " }') == (
         "Name each site in `has-no-file` by a label, in lowercase letters and digits joined "
-        "by single hyphens: `Google` isn't one",
+        + "by single hyphens: `Google` isn't one",
         'Write `google` in `has-no-file` as `google = "where it\'s set"`',
     )
 
@@ -239,10 +240,10 @@ def test_a_group_s_fields_in_their_order_are_not_reported() -> None:
     assert (
         group_of(
             'relations = ["a = b", "a = c", "a = d"]\n'
-            'has-no-marker = { b = "./b.json" }\n'
-            'in-another-registry = { c = "//github.com/o/r" }\n'
-            'has-no-file = { d = "a console" }\n'
-            'why = "y"'
+            + 'has-no-marker = { b = "./b.json" }\n'
+            + 'in-another-registry = { c = "//github.com/o/r" }\n'
+            + 'has-no-file = { d = "a console" }\n'
+            + 'why = "y"'
         )
         == ()
     )
@@ -252,7 +253,7 @@ def test_a_group_s_fields_out_of_their_order_are_reported_at_the_first_out_of_pl
     problems = group_of('why = "y"\nhas-no-file = { d = "a console" }\nrelations = ["a = d"]')
     assert problems == (
         "Put `relations` before `why`: a group's table gives relations, has-no-marker, "
-        "in-another-registry, has-no-file and why, in that order",
+        + "in-another-registry, has-no-file and why, in that order",
     )
 
 
@@ -260,9 +261,9 @@ def test_a_dotted_field_takes_its_place_from_its_first_line() -> None:
     assert (
         group_of(
             'relations = ["a = b", "a = c"]\n'
-            'has-no-marker.b = "./b.json"\n'
-            'has-no-marker.c = "./c.json"\n'
-            'why = "y"'
+            + 'has-no-marker.b = "./b.json"\n'
+            + 'has-no-marker.c = "./c.json"\n'
+            + 'why = "y"'
         )
         == ()
     )
@@ -367,9 +368,9 @@ def test_a_group_s_entry_is_found_however_toml_lets_its_header_be_written() -> N
 def test_a_group_s_entry_ends_at_the_next_table_however_it_is_written() -> None:
     text = (
         "version = 1\n\n"
-        '["COUPLED:a:"]\nrelations = [\n    "x = y",\n]\n\n'
-        "  [ 'COUPLED:b:' ]  # next\n"
-        'relations = ["p = q"]\n'
+        + '["COUPLED:a:"]\nrelations = [\n    "x = y",\n]\n\n'
+        + "  [ 'COUPLED:b:' ]  # next\n"
+        + 'relations = ["p = q"]\n'
     )
     assert entry_text(text, "a") == '["COUPLED:a:"]\nrelations = [\n    "x = y",\n]'
 
@@ -391,7 +392,7 @@ def test_a_file_in_another_repository_can_t_be_only_sometimes_there() -> None:
     table = 'relations = ["a = b"]\nhas-no-marker = { b = "//github.com/o/n/f?" }'
     assert group_of(table) == (
         "Drop the `?` from `b` in `has-no-marker`: only a file in this repository can be "
-        "only sometimes there",
+        + "only sometimes there",
     )
 
 
@@ -399,6 +400,6 @@ def test_a_file_named_in_in_another_registry_is_sent_to_its_repository_or_its_ow
     table = 'relations = ["a = b"]\nin-another-registry = { b = "//github.com/o/n/f.json" }'
     assert group_of(table) == (
         "Write `b` in `in-another-registry` as the repository alone, "
-        '`b = "//<git-host>/<owner>/<name>"`, where `b` is a site of the group too; if that '
-        "repository keeps no such group, give `b` its file in `has-no-marker`",
+        + '`b = "//<git-host>/<owner>/<name>"`, where `b` is a site of the group too; if that '
+        + "repository keeps no such group, give `b` its file in `has-no-marker`",
     )

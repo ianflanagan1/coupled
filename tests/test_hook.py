@@ -10,19 +10,22 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from typing import final
 
+import msgspec
 import pytest
 
 MARKED = "MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app"
 
 
+@final
 class Repo:
     def __init__(self, root: Path) -> None:
         self.root = root / "repo"
         self.root.mkdir()
         self.state = root / "tmp"
         self.state.mkdir()
-        subprocess.run(["git", "init", "--quiet"], cwd=self.root, check=True)
+        _ = subprocess.run(["git", "init", "--quiet"], cwd=self.root, check=True)
         self.file("app.py", "import os", MARKED)
         self.file("nginx.conf", "client_max_body_size 10m;  # COUPLED:upload-limit: proxy")
         self.file(
@@ -35,7 +38,7 @@ class Repo:
     def file(self, name: str, *lines: str) -> None:
         path = self.root / name
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text("".join(line + "\n" for line in lines))
+        _ = path.write_text("".join(line + "\n" for line in lines))
 
     def hook(self, event: dict[str, object]) -> dict[str, object] | None:
         """The hook's JSON reply to event, or None if it said nothing."""
@@ -47,7 +50,9 @@ class Repo:
             text=True,
             check=True,
         )
-        return json.loads(done.stdout) if done.stdout.strip() else None
+        if not done.stdout.strip():
+            return None
+        return msgspec.json.decode(done.stdout, type=dict[str, object])
 
     def edit(self, session: str, name: str, old: str) -> dict[str, object] | None:
         return self.hook(
@@ -77,9 +82,7 @@ def repo(tmp_path: Path) -> Repo:
 
 def _output(reply: dict[str, object] | None) -> dict[str, object]:
     assert reply is not None
-    output = reply["hookSpecificOutput"]
-    assert isinstance(output, dict)
-    return output
+    return msgspec.convert(reply["hookSpecificOutput"], type=dict[str, object])
 
 
 def test_the_gate_stops_the_first_edit_to_a_marked_line_with_its_group(repo: Repo) -> None:
@@ -92,7 +95,7 @@ def test_the_gate_stops_the_first_edit_to_a_marked_line_with_its_group(repo: Rep
 
 
 def test_the_gate_lets_later_edits_to_the_group_through(repo: Repo) -> None:
-    repo.edit("s1", "app.py", MARKED)
+    _ = repo.edit("s1", "app.py", MARKED)
     assert repo.edit("s1", "app.py", MARKED) is None
     assert repo.edit("s1", "nginx.conf", "client_max_body_size") is None
 
@@ -110,7 +113,7 @@ def test_reading_a_marked_file_shows_its_groups(repo: Repo) -> None:
 
 
 def test_a_group_shown_on_reading_is_not_gated_again(repo: Repo) -> None:
-    repo.read("s1", "app.py")
+    _ = repo.read("s1", "app.py")
     assert repo.edit("s1", "app.py", MARKED) is None
 
 
@@ -150,7 +153,7 @@ def test_the_registry_itself_is_left_alone(repo: Repo) -> None:
 
 
 def test_other_tools_and_events_pass_silently(repo: Repo) -> None:
-    event = {
+    event: dict[str, object] = {
         "hook_event_name": "PreToolUse",
         "session_id": "s1",
         "tool_name": "Bash",
@@ -159,12 +162,15 @@ def test_other_tools_and_events_pass_silently(repo: Repo) -> None:
     assert repo.hook(event) is None
 
 
-def test_a_failure_is_told_to_the_user_and_lets_the_call_through(repo: Repo) -> None:
+@pytest.mark.usefixtures("repo")
+def test_a_failure_is_told_to_the_user_and_lets_the_call_through() -> None:
     done = subprocess.run(
         [sys.executable, "-c", "from coupled.coupled_hook import main; main()"],
         input="not json",
         capture_output=True,
         text=True,
+        check=False,
     )
     assert done.returncode == 0
-    assert "The coupled hook failed" in json.loads(done.stdout)["systemMessage"]
+    reply = msgspec.json.decode(done.stdout, type=dict[str, str])
+    assert "The coupled hook failed" in reply["systemMessage"]

@@ -13,6 +13,7 @@ import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
+from typing import final
 
 import pytest
 
@@ -27,6 +28,7 @@ class Ran:
     errors: str
 
 
+@final
 class Sandbox:
     def __init__(self, root: Path) -> None:
         self.root = root
@@ -39,13 +41,14 @@ class Sandbox:
 
     def run(self, *args: str, cwd: Path | None = None) -> Ran:
         env = {**os.environ, "NO_COLOR": "1"}
-        env.pop("FORCE_COLOR", None)
+        _ = env.pop("FORCE_COLOR", None)
         done = subprocess.run(
             [sys.executable, "-m", "coupled", *args],
             cwd=cwd or self.root,
             env=env,
             capture_output=True,
             text=True,
+            check=False,
         )
         return Ran(done.returncode, done.stdout, done.stderr)
 
@@ -61,12 +64,12 @@ class Sandbox:
         return self.lint(*(option for key in keys for option in ("--update", key)))
 
     def git_init(self) -> None:
-        subprocess.run(["git", "init", "--quiet"], cwd=self.repo, check=True)
+        _ = subprocess.run(["git", "init", "--quiet"], cwd=self.repo, check=True)
 
 
 def _write(path: Path, lines: tuple[str, ...]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text("".join(line + "\n" for line in lines))
+    _ = path.write_text("".join(line + "\n" for line in lines))
 
 
 @pytest.fixture
@@ -97,7 +100,7 @@ def upload(sandbox: Sandbox, app_limit: int) -> None:
 
 def test_a_group_whose_values_agree_across_files_is_clean(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     ran = sandbox.lint()
     assert_clean(ran)
     assert ran.output == "➖ No problems in 1 COUPLED key.\n"
@@ -105,7 +108,7 @@ def test_a_group_whose_values_agree_across_files_is_clean(sandbox: Sandbox) -> N
 
 def test_a_relation_that_fails_is_reported_at_its_site(sandbox: Sandbox) -> None:
     upload(sandbox, 12)
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     assert_problem(
         sandbox.lint(), "nginx.conf:1 `proxy >= app` doesn't hold with app.py:1: 10m >= 12"
     )
@@ -135,6 +138,7 @@ def test_a_search_for_the_key_finds_the_group_s_table_beside_its_sites(sandbox: 
         cwd=sandbox.repo,
         capture_output=True,
         text=True,
+        check=False,
     ).stdout.split()
     assert sorted(found) == ["./app.py", "./coupled-registry.toml", "./nginx.conf"]
 
@@ -149,7 +153,7 @@ def test_in_a_git_work_tree_ignored_files_are_skipped(sandbox: Sandbox) -> None:
     sandbox.file(".gitignore", "build/")
     upload(sandbox, 8)
     sandbox.file("build/b.py", "X = 1  # COUPLED:other-limit: b")
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
 
@@ -162,7 +166,7 @@ def test_a_directory_given_by_a_relative_path_is_scanned(sandbox: Sandbox) -> No
 def test_an_excluded_path_is_skipped(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
-    sandbox.lint("--update", "upload-limit", "-x", "docs/")
+    _ = sandbox.lint("--update", "upload-limit", "-x", "docs/")
     assert_clean(sandbox.lint("-x", "docs/"))
 
 
@@ -170,7 +174,7 @@ def test_a_path_the_settings_file_excludes_is_skipped(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
     sandbox.file(SETTINGS, "version = 1", 'exclude = ["docs/"]')
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
 
@@ -182,7 +186,7 @@ def test_a_file_holding_the_ignore_directive_is_skipped(sandbox: Sandbox) -> Non
         "MAX_UPLOAD_MB = 99  # COUPLED:upload-limit: app",
         "COUPLED:no-such-group: example",
     )
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
 
@@ -192,7 +196,7 @@ def test_a_settings_file_at_the_root_is_read_when_there_is_none_in_config(
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
     sandbox.file("coupled.toml", "version = 1", 'exclude = ["docs/"]')
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
 
@@ -213,7 +217,7 @@ def test_an_excluded_path_adds_to_the_settings_file_s(sandbox: Sandbox) -> None:
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
     sandbox.file("build/c.py", "X = 3  # COUPLED:upload-limit: app")
     sandbox.file(SETTINGS, "version = 1", 'exclude = ["docs"]')
-    sandbox.lint("--update", "upload-limit", "-x", "build")
+    _ = sandbox.lint("--update", "upload-limit", "-x", "build")
     assert_clean(sandbox.lint("-x", "build"))
 
 
@@ -239,7 +243,7 @@ def test_the_registry_is_the_file_the_settings_file_names(sandbox: Sandbox) -> N
     sandbox.file("nginx.conf", "client_max_body_size 10m;  # COUPLED:upload-limit: proxy")
     sandbox.file(".config/coupled-registry.toml", "version = 1", *UPLOAD)
     sandbox.file(SETTINGS, "version = 1", 'registry-file = ".config/coupled-registry.toml"')
-    sandbox.review("upload-limit")
+    _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
     assert "[reviewed." in (sandbox.repo / ".config/coupled-registry.toml").read_text()
 
@@ -258,7 +262,7 @@ def test_list_prints_every_key_and_its_sites(sandbox: Sandbox) -> None:
 
 def test_a_marked_file_that_is_not_utf8_is_reported(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
-    (sandbox.repo / "latin.txt").write_bytes(b"caf\xe9  # COUPLED:upload-limit: x\n")
+    _ = (sandbox.repo / "latin.txt").write_bytes(b"caf\xe9  # COUPLED:upload-limit: x\n")
     assert_problem(sandbox.lint(), "latin.txt Can't read this file as UTF-8")
 
 
@@ -307,7 +311,7 @@ def test_other_repositories_are_named_as_not_checked(sandbox: Sandbox) -> None:
         'in-another-registry = { schema = "//github.com/me/rulebook" }',
         'why = "the rulebook reads the listing this writes"',
     )
-    sandbox.review("listing-shape")
+    _ = sandbox.review("listing-shape")
     ran = sandbox.lint()
     assert_clean(ran)
     assert "Not checked, as they're other repositories: github.com/me/rulebook." in ran.output
@@ -320,7 +324,7 @@ def test_sites_with_no_file_are_named_as_not_checked(sandbox: Sandbox) -> None:
         'relations = ["app = google"]',
         'has-no-file = { google = "Google Cloud console > Credentials" }',
     )
-    sandbox.review("oauth-redirect")
+    _ = sandbox.review("oauth-redirect")
     ran = sandbox.lint()
     assert_clean(ran)
     assert "Not checked, as they have no file: oauth-redirect google." in (ran.output)
@@ -333,7 +337,7 @@ def test_fix_writes_the_message_when_the_settings_turn_it_on(sandbox: Sandbox) -
     upload(sandbox, 8)
     sandbox.file(SETTINGS, "version = 1", "markers-point-to-registry = true")
     assert_problem(sandbox.lint(), "--fix does it")
-    sandbox.lint("--fix", "--update", "upload-limit")
+    _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (sandbox.repo / "app.py").read_text() == (
         f"MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. {MESSAGE}\n"
     )
@@ -345,7 +349,7 @@ def test_fix_writes_each_site_s_relations_alone_when_the_settings_ask_only_for_t
 ) -> None:
     upload(sandbox, 8)
     sandbox.file(SETTINGS, "version = 1", "markers-show-relations = true")
-    sandbox.lint("--fix", "--update", "upload-limit")
+    _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (sandbox.repo / "app.py").read_text() == (
         "MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. Must be <= proxy.\n"
     )
@@ -359,7 +363,7 @@ def test_fix_writes_each_site_s_relations_before_the_pointer_when_both_are_on(
     sandbox.file(
         SETTINGS, "version = 1", "markers-show-relations = true", "markers-point-to-registry = true"
     )
-    sandbox.lint("--fix", "--update", "upload-limit")
+    _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (sandbox.repo / "app.py").read_text() == (
         f"MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. Must be <= proxy. {MESSAGE}\n"
     )
@@ -372,7 +376,7 @@ def test_fix_drops_the_message_when_the_settings_turn_it_off(sandbox: Sandbox) -
     upload(sandbox, 8)
     sandbox.file("app.py", f"MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. {MESSAGE}")
     assert_problem(sandbox.lint(), "as the settings give it none; --fix does it")
-    sandbox.lint("--fix", "--update", "upload-limit")
+    _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (
         sandbox.repo / "app.py"
     ).read_text() == "MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app\n"
@@ -430,10 +434,10 @@ def vat_group(sandbox: Sandbox, op: str) -> None:
 def test_an_edited_block_of_a_judged_group_fails_until_it_is_reviewed(sandbox: Sandbox) -> None:
     vat(sandbox, 5, 5)
     vat_group(sandbox, "same-as")
-    sandbox.review("vat")
+    _ = sandbox.review("vat")
     vat(sandbox, 6, 5)
     assert_problem(sandbox.lint(), "a.py:1 It has changed since it was last reviewed")
-    sandbox.review("vat")
+    _ = sandbox.review("vat")
     assert_clean(sandbox.lint())
 
 
@@ -446,7 +450,7 @@ def test_a_judged_group_that_does_not_say_why_is_reported(sandbox: Sandbox) -> N
 def test_blocks_of_a_text_group_changed_together_need_no_review(sandbox: Sandbox) -> None:
     vat(sandbox, 5, 5)
     vat_group(sandbox, "same-text")
-    sandbox.review("vat")
+    _ = sandbox.review("vat")
     assert '"COUPLED:vat: invoice" = {}' in (sandbox.repo / "coupled-registry.toml").read_text()
     vat(sandbox, 6, 6)
     assert_clean(sandbox.lint())
@@ -455,12 +459,12 @@ def test_blocks_of_a_text_group_changed_together_need_no_review(sandbox: Sandbox
 def test_a_block_of_a_text_group_changed_alone_is_reported(sandbox: Sandbox) -> None:
     vat(sandbox, 5, 5)
     vat_group(sandbox, "same-text")
-    sandbox.review("vat")
+    _ = sandbox.review("vat")
     vat(sandbox, 5, 6)
     assert_problem(
         sandbox.lint(),
         "a.py:1 `invoice same-text cart` doesn't hold with b.py:1: `return n / 5` here is "
-        "`return n / 6` there",
+        + "`return n / 6` there",
     )
 
 
@@ -468,7 +472,7 @@ def test_a_set_relation_that_fails_names_what_only_one_site_holds(sandbox: Sandb
     sandbox.file("app.py", 'STATUSES = ["pending", "stored"]  # COUPLED:status: app')
     sandbox.file("web.ts", "// COUPLED:status: web", 'type Status = "pending" | "archived";')
     sandbox.registry('["COUPLED:status:"]', 'relations = ["web subset-of app"]')
-    sandbox.review("status")
+    _ = sandbox.review("status")
     assert_problem(
         sandbox.lint(),
         "web.ts:1 `web subset-of app` doesn't hold with app.py:1: `archived` is only here",
@@ -496,28 +500,28 @@ def test_a_directory_with_no_markers_exits_zero(sandbox: Sandbox) -> None:
 
 
 def test_the_demo_project_is_clean(sandbox: Sandbox) -> None:
-    shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
+    _ = shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
     assert_clean(sandbox.lint())
 
 
 def test_the_demo_project_reports_a_value_changed_at_one_site(sandbox: Sandbox) -> None:
-    shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
+    _ = shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
     settings = sandbox.repo / "app" / "settings.py"
-    settings.write_text(settings.read_text().replace("MAX_UPLOAD_MB = 8", "MAX_UPLOAD_MB = 12"))
+    _ = settings.write_text(settings.read_text().replace("MAX_UPLOAD_MB = 8", "MAX_UPLOAD_MB = 12"))
     assert_problem(sandbox.lint(), "`nginx >= app` doesn't hold")
 
 
 def test_the_demo_project_reports_a_member_only_one_site_holds(sandbox: Sandbox) -> None:
-    shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
+    _ = shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
     types = sandbox.repo / "web" / "src" / "types.ts"
-    types.write_text(types.read_text().replace('"pending" |', '"pending" | "archived" |'))
+    _ = types.write_text(types.read_text().replace('"pending" |', '"pending" | "archived" |'))
     assert_problem(sandbox.lint(), "`web subset-of app` doesn't hold with app/models.py:14")
 
 
 def test_the_demo_project_reports_text_changed_at_one_site(sandbox: Sandbox) -> None:
-    shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
+    _ = shutil.copytree(DEMO, sandbox.repo, dirs_exist_ok=True)
     release = sandbox.repo / ".github" / "workflows" / "release.yml"
-    release.write_text(release.read_text().replace("checkout@v4", "checkout@v5"))
+    _ = release.write_text(release.read_text().replace("checkout@v4", "checkout@v5"))
     assert_problem(sandbox.lint(), "`ci same-text release` doesn't hold with .github/workflows/")
 
 

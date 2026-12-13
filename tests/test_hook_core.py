@@ -11,43 +11,41 @@ from coupled.core.hook import (
     touched_keys,
 )
 
-CONTENT = "\n".join(
-    [
-        "import os",  # 0
-        "MAX = 8  # COUPLED:upload-limit: app",  # 1
-        "# COUPLED:node-version: docker",  # 2
-        "# Pinned for the build.",  # 3
-        "FROM node:24",  # 4
-        "# COUPLED:vat: cart",  # 5
-        "def vat(n):",  # 6
-        "    return n / 5",  # 7
-        "# COUPLED:vat:END",  # 8
-        "print(1)",  # 9
-    ]
+CONTENT = (
+    "import os\n"  # 0
+    + "MAX = 8  # COUPLED:upload-limit: app\n"  # 1
+    + "# COUPLED:node-version: docker\n"  # 2
+    + "# Pinned for the build.\n"  # 3
+    + "FROM node:24\n"  # 4
+    + "# COUPLED:vat: cart\n"  # 5
+    + "def vat(n):\n"  # 6
+    + "    return n / 5\n"  # 7
+    + "# COUPLED:vat:END\n"  # 8
+    + "print(1)"  # 9
 )
 
 
 def test_an_edit_to_a_marked_line_touches_its_group() -> None:
-    assert touched_keys("a.py", CONTENT, [Replace("MAX = 8", False)]) == ["upload-limit"]
+    assert touched_keys("a.py", CONTENT, [Replace("MAX = 8", every=False)]) == ["upload-limit"]
 
 
 def test_an_edit_to_the_line_a_marker_above_describes_touches_its_group() -> None:
-    assert touched_keys("a.py", CONTENT, [Replace("FROM node:24", False)]) == ["node-version"]
+    assert touched_keys("a.py", CONTENT, [Replace("FROM node:24", every=False)]) == ["node-version"]
 
 
 def test_an_edit_inside_a_block_touches_its_group() -> None:
-    assert touched_keys("a.py", CONTENT, [Replace("return n / 5", False)]) == ["vat"]
+    assert touched_keys("a.py", CONTENT, [Replace("return n / 5", every=False)]) == ["vat"]
 
 
 def test_an_edit_to_unmarked_lines_touches_nothing() -> None:
-    assert touched_keys("a.py", CONTENT, [Replace("print(1)", False)]) == []
-    assert touched_keys("a.py", CONTENT, [Replace("import os", False)]) == []
+    assert touched_keys("a.py", CONTENT, [Replace("print(1)", every=False)]) == []
+    assert touched_keys("a.py", CONTENT, [Replace("import os", every=False)]) == []
 
 
 def test_replacing_every_occurrence_touches_every_one() -> None:
     content = "a = 1\nb = 1  # COUPLED:x: b"
-    assert touched_keys("a.py", content, [Replace("= 1", False)]) == []
-    assert touched_keys("a.py", content, [Replace("= 1", True)]) == ["x"]
+    assert touched_keys("a.py", content, [Replace("= 1", every=False)]) == []
+    assert touched_keys("a.py", content, [Replace("= 1", every=True)]) == ["x"]
 
 
 def test_a_write_touches_the_groups_whose_lines_it_changes() -> None:
@@ -86,5 +84,5 @@ def test_a_long_list_of_sites_is_cut_short() -> None:
 
 
 def test_an_edit_below_a_marker_in_a_language_s_own_comment_touches_its_group() -> None:
-    content = "\n".join(["% COUPLED:limit: erlang", "% Pinned.", "-define(LIMIT, 8)."])
-    assert touched_keys("limits.erl", content, [Replace("LIMIT, 8", False)]) == ["limit"]
+    content = "% COUPLED:limit: erlang\n% Pinned.\n-define(LIMIT, 8)."
+    assert touched_keys("limits.erl", content, [Replace("LIMIT, 8", every=False)]) == ["limit"]

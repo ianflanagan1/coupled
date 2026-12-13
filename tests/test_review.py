@@ -155,5 +155,6 @@ def test_recording_one_group_keeps_what_the_others_recorded() -> None:
 def test_a_message_about_a_value_group_gives_each_site_s_value_now() -> None:
     now = current(sites(UPLOAD), registry(VALUES), {})
     [problem] = compare({}, now, REGISTRY)
-    assert "nginx.conf:1 `10m`" in problem.message and "app.py:1 `8`" in problem.message
+    assert "nginx.conf:1 `10m`" in problem.message
+    assert "app.py:1 `8`" in problem.message
     assert problem.message.endswith("rerun with --update upload-limit to record it")

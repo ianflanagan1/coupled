@@ -36,13 +36,15 @@ def test_a_marker_in_a_block_comment_ends_before_its_closer() -> None:
 
 def test_a_marker_without_a_label_asks_for_one() -> None:
     [marker] = found("X = 1  # COUPLED:x:")
-    assert isinstance(marker, Marker) and marker.label is None
+    assert isinstance(marker, Marker)
+    assert marker.label is None
     assert "Label this site" in marker.problems[0]
 
 
 def test_prose_straight_after_a_label_asks_for_a_full_stop_between() -> None:
     [marker] = found("# COUPLED:upload-limit: proxy answers with a 413")
-    assert isinstance(marker, Marker) and marker.label == "proxy"
+    assert isinstance(marker, Marker)
+    assert marker.label == "proxy"
     assert "`COUPLED:upload-limit: proxy. <prose>`" in marker.problems[0]
 
 
@@ -147,7 +149,8 @@ def test_a_regex_after_the_label_picks_the_site_s_value() -> None:
 
 def test_a_slash_in_a_regex_is_written_escaped() -> None:
     [marker] = found("# COUPLED:x: owners /^\\/(\\S+)/")
-    assert isinstance(marker, Marker) and marker.regex == "^\\/(\\S+)"
+    assert isinstance(marker, Marker)
+    assert marker.regex == "^\\/(\\S+)"
 
 
 def test_prose_can_follow_a_regex_after_a_full_stop() -> None:
@@ -168,23 +171,27 @@ def test_the_stop_is_the_column_after_a_regex() -> None:
 
 def test_a_regex_with_no_closing_slash_asks_for_one() -> None:
     [marker] = found("# COUPLED:x: app /(\\d+)")
-    assert isinstance(marker, Marker) and marker.regex is None
+    assert isinstance(marker, Marker)
+    assert marker.regex is None
     assert "Close the regex" in marker.problems[0]
 
 
 def test_an_empty_regex_asks_for_one() -> None:
     [marker] = found("# COUPLED:x: app //")
-    assert isinstance(marker, Marker) and marker.regex is None
+    assert isinstance(marker, Marker)
+    assert marker.regex is None
     assert "between the slashes" in marker.problems[0]
 
 
 def test_a_regex_that_does_not_compile_is_reported() -> None:
     [marker] = found("# COUPLED:x: app /(\\d+/")
-    assert isinstance(marker, Marker) and marker.regex is None
+    assert isinstance(marker, Marker)
+    assert marker.regex is None
     assert "Fix the regex" in marker.problems[0]
 
 
 def test_prose_straight_after_a_regex_asks_for_a_full_stop_between() -> None:
     [marker] = found("# COUPLED:x: app /(\\d+)/ in MB")
-    assert isinstance(marker, Marker) and marker.regex == "(\\d+)"
+    assert isinstance(marker, Marker)
+    assert marker.regex == "(\\d+)"
     assert "`COUPLED:x: app /(\\d+)/. <prose>`" in marker.problems[0]

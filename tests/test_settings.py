@@ -110,7 +110,7 @@ def test_an_empty_registry_is_invalid() -> None:
 
 
 def test_a_registry_given_by_an_absolute_path_is_invalid() -> None:
-    assert settings(read({"registry-file": "/tmp/coupled.toml"})) == NOT_A_REGISTRY
+    assert settings(read({"registry-file": "/etc/coupled.toml"})) == NOT_A_REGISTRY
 
 
 def test_a_registry_outside_the_repository_is_invalid() -> None:
