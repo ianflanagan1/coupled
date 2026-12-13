@@ -11,12 +11,12 @@ coupled-hook = "coupled.coupled_hook:main"
 
 [tool.uv.sources]
 # COUPLED:cli-kit-version: pyproject /tag = "([^"]+)"/
-cli-kit = { git = "https://github.com/ianflanagan1/cli-kit", tag = "v0.1.0" }
+cli-kit = { git = "https://github.com/ianflanagan1/cli-kit", tag = "v0.2.0" }
 # COUPLED:repo-settings-version: pyproject /tag = "([^"]+)"/
-repo-settings = { git = "https://github.com/ianflanagan1/repo-settings", tag = "v0.1.0" }
+repo-settings = { git = "https://github.com/ianflanagan1/repo-settings", tag = "v0.2.0" }
 # repo-settings depends on it, and uv reads sources only from the project it's syncing.
 # COUPLED:git-default-branch-version: pyproject /tag = "([^"]+)"/
-git-default-branch = { git = "https://github.com/ianflanagan1/git-default-branch", tag = "v0.1.0" }
+git-default-branch = { git = "https://github.com/ianflanagan1/git-default-branch", tag = "v0.2.0" }
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6"]

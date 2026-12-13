@@ -3,16 +3,16 @@
     "cli-kit": {
       "flake": false,
       "locked": {
-        "lastModified": 1792940856,
-        "narHash": "sha256-AkZjOp01nRytuJ5vKs25QkR9wHXF5Ox6d/2Ej9hzNMI=",
+        "lastModified": 1797132768,
+        "narHash": "sha256-TLj8okSn19UwD/AT4HTyd8H7zq5d34fFDr4pv5fshdA=",
         "owner": "ianflanagan1",
         "repo": "cli-kit",
-        "rev": "22ce8408a536bd3c3998abfe133f52d3ca76d8d3",
+        "rev": "87a4aa5008b36ceb66def5985e36ad5ade222cc0",
         "type": "github"
       },
       "original": {
         "owner": "ianflanagan1",
-        "ref": "v0.1.0",
+        "ref": "v0.2.0",
         "repo": "cli-kit",
         "type": "github"
       }
@@ -20,16 +20,16 @@
     "git-default-branch": {
       "flake": false,
       "locked": {
-        "lastModified": 1792940903,
-        "narHash": "sha256-6wARSmE7sCfuno+h/3YMHUAP2d5BzU+1xSW/hEkuSC0=",
+        "lastModified": 1797179172,
+        "narHash": "sha256-Z1UTnsZmEotkOdsG0HjS9lvbCkg8vEPdh8NU9bop9yI=",
         "owner": "ianflanagan1",
         "repo": "git-default-branch",
-        "rev": "beb708c3f4af04f5aad90256f99aa787c7de9a43",
+        "rev": "fff0d348b36f2e7fedb761ecf96f0d6cfabf4256",
         "type": "github"
       },
       "original": {
         "owner": "ianflanagan1",
-        "ref": "v0.1.0",
+        "ref": "v0.2.0",
         "repo": "git-default-branch",
         "type": "github"
       }
@@ -53,16 +53,16 @@
     "repo-settings": {
       "flake": false,
       "locked": {
-        "lastModified": 1792940945,
-        "narHash": "sha256-VHIyUG6BH4k0eyYwlsiqlHaLpZ1ALGrwhdpYLf/3oL0=",
+        "lastModified": 1797180153,
+        "narHash": "sha256-QcEGU9XFHwSeg/5YYfwZTpWx2Z5CYT73ID4TDYlHnCI=",
         "owner": "ianflanagan1",
         "repo": "repo-settings",
-        "rev": "d14e9ad143386e7855695052141719cbbb4b8962",
+        "rev": "d274c2b4d7ffd9948e9b27c993bd32da05c2a48d",
         "type": "github"
       },
       "original": {
         "owner": "ianflanagan1",
-        "ref": "v0.1.0",
+        "ref": "v0.2.0",
         "repo": "repo-settings",
         "type": "github"
       }

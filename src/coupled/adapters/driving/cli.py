@@ -60,7 +60,7 @@ class _Arguments(argparse.Namespace):
 
 
 def run(lint: Lint, argv: list[str]) -> int:
-    parser = cli.ArgumentParser(prog=_PROG, description=_DESCRIPTION)
+    parser = cli.ArgumentParser(_PROG, _DESCRIPTION, add_help=True)
     _ = parser.add_argument(
         "-l", action="store_true", dest="list_keys", help="list every key and its sites"
     )

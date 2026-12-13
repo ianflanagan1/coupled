@@ -4,8 +4,11 @@ requires-python = ">=3.13"
 
 [[package]]
 name = "cli-kit"
-version = "0.1.0"
-source = { git = "https://github.com/ianflanagan1/cli-kit?tag=v0.1.0#22ce8408a536bd3c3998abfe133f52d3ca76d8d3" }
+version = "0.2.0"
+source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#87a4aa5008b36ceb66def5985e36ad5ade222cc0" }
+dependencies = [
+    { name = "msgspec" },
+]
 
 [[package]]
 name = "colorama"
@@ -34,9 +37,9 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cli-kit", git = "https://github.com/ianflanagan1/cli-kit?tag=v0.1.0" },
+    { name = "cli-kit", git = "https://github.com/ianflanagan1/cli-kit?tag=v0.2.0" },
     { name = "msgspec", specifier = ">=0.19" },
-    { name = "repo-settings", git = "https://github.com/ianflanagan1/repo-settings?tag=v0.1.0" },
+    { name = "repo-settings", git = "https://github.com/ianflanagan1/repo-settings?tag=v0.2.0" },
 ]
 
 [package.metadata.requires-dev]
@@ -48,7 +51,7 @@ dev = [
 [[package]]
 name = "git-default-branch"
 version = "0.1.0"
-source = { git = "https://github.com/ianflanagan1/git-default-branch?tag=v0.1.0#beb708c3f4af04f5aad90256f99aa787c7de9a43" }
+source = { git = "https://github.com/ianflanagan1/git-default-branch?branch=main#fff0d348b36f2e7fedb761ecf96f0d6cfabf4256" }
 dependencies = [
     { name = "cli-kit" },
 ]
@@ -167,9 +170,10 @@ wheels = [
 [[package]]
 name = "repo-settings"
 version = "0.1.0"
-source = { git = "https://github.com/ianflanagan1/repo-settings?tag=v0.1.0#d14e9ad143386e7855695052141719cbbb4b8962" }
+source = { git = "https://github.com/ianflanagan1/repo-settings?tag=v0.2.0#d274c2b4d7ffd9948e9b27c993bd32da05c2a48d" }
 dependencies = [
     { name = "git-default-branch" },
+    { name = "msgspec" },
     { name = "tomlkit" },
 ]
 
