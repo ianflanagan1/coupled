@@ -4,8 +4,8 @@ requires-python = ">=3.13"
 
 [[package]]
 name = "cli-kit"
-version = "0.2.0"
-source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#87a4aa5008b36ceb66def5985e36ad5ade222cc0" }
+version = "0.2.1"
+source = { git = "https://github.com/ianflanagan1/cli-kit?branch=main#761417e16eca19d15e1ef5206971fdbf590e926a" }
 dependencies = [
     { name = "msgspec" },
 ]
@@ -37,7 +37,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "cli-kit", git = "https://github.com/ianflanagan1/cli-kit?tag=v0.2.0" },
+    { name = "cli-kit", git = "https://github.com/ianflanagan1/cli-kit?tag=v0.2.1" },
     { name = "msgspec", specifier = ">=0.19" },
     { name = "repo-settings", git = "https://github.com/ianflanagan1/repo-settings?tag=v0.2.0" },
 ]
