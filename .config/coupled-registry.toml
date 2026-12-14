@@ -6,7 +6,7 @@
 version = 1
 
 ["COUPLED:cli-kit-version:"]
-relations = ["flake = pyproject"]
+relations = ["flake = pyproject", "pyproject-override = pyproject"]
 
 ["COUPLED:git-default-branch-version:"]
 relations = ["flake = pyproject"]
@@ -17,14 +17,15 @@ relations = ["flake = pyproject"]
 # Written by coupled --update: each group as it was last reviewed. Don't edit below this line.
 
 [reviewed."COUPLED:cli-kit-version:"]
-definition = "f9f5850bd0cd554d"
+definition = "acef466e662aa929"
 "COUPLED:cli-kit-version: flake" = { regex = "cli-kit\\/(v[0-9.]+)" }
 "COUPLED:cli-kit-version: pyproject" = { regex = "tag = \"([^\"]+)\"" }
+"COUPLED:cli-kit-version: pyproject-override" = { regex = "cli-kit@(v[0-9.]+)" }
 
 [reviewed."COUPLED:git-default-branch-version:"]
 definition = "f9f5850bd0cd554d"
 "COUPLED:git-default-branch-version: flake" = { regex = "git-default-branch\\/(v[0-9.]+)" }
-"COUPLED:git-default-branch-version: pyproject" = { regex = "tag = \"([^\"]+)\"" }
+"COUPLED:git-default-branch-version: pyproject" = { regex = "git-default-branch@(v[0-9.]+)" }
 
 [reviewed."COUPLED:repo-settings-version:"]
 definition = "f9f5850bd0cd554d"
