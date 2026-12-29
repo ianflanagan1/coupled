@@ -32,7 +32,7 @@ Run each as `devbox run -- task <name>`:
 | `analyze` | ruff, basedpyright (`typeCheckingMode: "all"`, so every parameter is annotated and nothing is `Any`), vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
 | `test:all` (alias `test`) | pytest, every test, then `markers` |
-| `pre-commit` | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`; the hook and `task agent:land` run it |
+| `pre-commit` | Refuses unless everything is staged, then `fix`, `lint`, `analyze`, `test:unit`, in that order, then `git add -A`; the hook and `task pool:land` run it |
 | `check` | `fix:check`, `lint`, `analyze`, `test:all`, `markers`; for CI, and changes nothing |
 
 ## Tools and layout
@@ -51,12 +51,12 @@ and `tomllib` return, and ruff reports them. `core/decoded.py` reads a decoded
 table or array whose shape the input decides. The preset leaves `examples/`
 out of every check, since `examples/demo` stands in for another project.
 
-Parallel agent sessions each work in a slot of the agent worktree pool
-(`task agent:start`; see `~/projects/go/agent-worktrees/README.md`), configured by
-`.config/agent-worktrees.toml`. A slot is at `~/agent-worktrees/cli/coupled/slot-NN`, so a
+Parallel agent sessions each work in a slot of the worktree pool
+(`task pool:start`; see `~/projects/go/pool-worktrees/README.md`), configured by
+`.config/pool-worktrees.toml`. A slot is at `~/pool-worktrees/cli/coupled/slot-NN`, so a
 path to anything outside the repository must not be relative. Each slot builds
 its own `.venv` from `uv.lock`. `coupled-hook` runs from the main checkout's
 `.venv`, so a change made in a slot reaches Claude's hooks only once it lands
 and the main checkout's `.venv` is synced.
 
-@~/projects/go/agent-worktrees/AGENT.md
+@~/projects/go/pool-worktrees/AGENT.md
