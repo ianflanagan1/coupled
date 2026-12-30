@@ -27,7 +27,7 @@ Run each as `devbox run -- task <name>`:
 | `fix` | Every fixer, fixes applied: `uv sync`, ruff's safe fixes and `ruff format`. Fails only when a tool errors, never on a finding it can't fix |
 | `fix:check` | The same without fixing: `uv lock --check`, `ruff check --diff`, `ruff format --check`; fails if any would change a file |
 | `lint` | The project's own rules: the pinned Python, no comment that turns a check off, no tool settings of the project's own, and `coupled` from devbox's release |
-| `markers` | Builds the flake and lints this repository's markers with the command it packages, so it checks this checkout's code rather than the release; `test:all` and `check` run it, not the commit gate, since it takes several seconds |
+| `markers` | Builds the flake and lints this repository's markers with the command it packages, so it checks this worktree's code rather than the release; `test:all` and `check` run it, not the commit gate, since it takes several seconds |
 | `copy-demo` | Copies `examples/demo` into a new git repository in a temporary directory |
 | `analyze` | ruff, basedpyright (`typeCheckingMode: "all"`, so every parameter is annotated and nothing is `Any`), vulture at 100% confidence and `uv audit` |
 | `test:unit` | pytest, every test not marked `integration` |
