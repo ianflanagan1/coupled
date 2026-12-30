@@ -4,7 +4,7 @@ After changing a COUPLED group here, record it with `devbox run -- uv run couple
 
 The lint is a functional core (`core/`) with orchestrators (`orchestrators/lint.py`, and `orchestrators/hook.py` for the Claude Code hooks) and adapters; test the core with plain values, and the commands through `tests/test_cli.py` and `tests/test_hook.py`, which run them as programs, so they're marked `integration` and only `test:all` and `check` run them, not the commit gate. The marker and registry format is defined in coupled-convention (`~/projects/claude/coupled-convention`): its SKILL.md and README, and this repository's `core/markers.py`, `core/relations.py`, `core/registry.py`, README and `examples/demo`, change together. Write examples of markers in `src/` with placeholders (`COUPLED:<key>: <label>`), or quoted as search text (`"COUPLED:upload-limit:"`), since a concrete one is a marker the lint checks.
 
-`coupled-hook` (`adapters/driving/hook.py`) is the gate and context hook, registered in `~/.claude/settings.json` to run from the main checkout's `.venv`, so a change to it in the main checkout takes effect for Claude at once. It runs on every Read, so each entrypoint, `__main__.py` for `coupled` and `coupled_hook.py` for `coupled-hook`, imports only what it wires. The settings adapter imports repo-settings at its top, as the preset's ruff requires, so each run of the hook loads it, about 25 ms, even for a file with no markers.
+`coupled-hook` (`adapters/driving/hook.py`) is the gate and context hook, registered in `~/.claude/settings.json` to run from the main worktree's `.venv`, so a change to it in the main worktree takes effect for Claude at once. It runs on every Read, so each entrypoint, `__main__.py` for `coupled` and `coupled_hook.py` for `coupled-hook`, imports only what it wires. The settings adapter imports repo-settings at its top, as the preset's ruff requires, so each run of the hook loads it, about 25 ms, even for a file with no markers.
 
 The lint doesn't read other repositories: a site in a group's `in-another-registry`, or a `//` file in its `has-no-marker`, is checked only for its form, and listed as not checked. A repository's settings file, `.config/coupled.toml` or `coupled.toml` at its root but not both, is read through repo-settings by the `LocalSettings` adapter and decided by `core/settings.py`; its format has a schema for each version in `schema/`, and a change an existing file doesn't meet makes a new version. `flake.nix` packages the command for other projects' devbox, which pin a release tag, so a change reaches them only once it's released and they move to the new tag. The flake builds only files git tracks, so a new file needs `git add` before `task markers` sees it.
 
@@ -54,8 +54,8 @@ out of every check, since `examples/demo` stands in for another project.
 Parallel agent sessions each work in a pool worktree (see
 `~/projects/go/pool-worktrees/README.md`), so a path to anything outside the
 repository must not be relative. Each pool worktree builds its own `.venv` from
-`uv.lock`. `coupled-hook` runs from the main checkout's `.venv`, so a change
+`uv.lock`. `coupled-hook` runs from the main worktree's `.venv`, so a change
 made in a pool worktree reaches Claude's hooks only once it lands and the main
-checkout's `.venv` is synced.
+worktree's `.venv` is synced.
 
 @~/projects/go/pool-worktrees/AGENT.md
