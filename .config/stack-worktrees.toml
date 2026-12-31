@@ -1,10 +1,10 @@
-#:schema https://raw.githubusercontent.com/ianflanagan1/stack-worktrees/main/schema/stack-worktrees.v6.json
+#:schema https://raw.githubusercontent.com/ianflanagan1/stack-worktrees/main/schema/stack-worktrees.v7.json
 
 # See ~/projects/cli/stack-worktrees/README.md.
-version = 6
+version = 7
 hostname-label = ""
 max-stack-worktrees = 9
-base-branch = "main"
+new-branches-start-from = "main"
 
 [commands]
 on-create-stack-worktree-command = ["devbox", "run", "--", "task", "setup:stack-worktree"]
@@ -13,4 +13,4 @@ on-remove-stack-worktree-command = []
 
 [worktree]
 env-file = ""
-env = {}
+set-in-env-file = {}

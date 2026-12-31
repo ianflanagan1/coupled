@@ -1,6 +1,6 @@
 # See ~/projects/go/pool-worktrees/README.md.
 
-on-acquire-copy-to-pool-worktree-from-main = []
+on-acquire-copy-to-pool-worktree-from-main-worktree = []
 on-acquire-copy-to-pool-worktree-from-last-landed-pool-worktree = []
 
 # .venv isn't here: it works only where it was made, since it holds the absolute
@@ -14,5 +14,5 @@ on-acquire-or-land-install-dependencies-in-pool-worktree-command = ["devbox", "r
 on-land-verify-in-pool-worktree-command = ["devbox", "run", "--", "task", "pre-commit"]
 # The installed command runs from the main worktree's .venv, so a package out of
 # step there breaks it.
-on-land-install-dependencies-in-pool-worktree-and-target-if-changed = ["devbox.lock", "uv.lock"]
+on-land-install-dependencies-in-pool-worktree-and-target-if-these-files-change = ["devbox.lock", "uv.lock"]
 on-land-install-dependencies-in-target-command = ["devbox", "run", "--", "task", "setup:dependencies"]
