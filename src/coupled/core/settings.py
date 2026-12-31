@@ -1,11 +1,11 @@
 """A repository's settings for its COUPLED markers, committed as .config/coupled.toml, or as
 coupled.toml at its root, but not both:
 
-    version = 1                                      # the file format's version: see schema/
-    exclude = ["README.md", "tests"]                 # paths not checked
-    registry-file = ".config/coupled-registry.toml"  # the registry's path
-    markers-point-to-registry = true                 # say where each group is
-    markers-show-relations = true                    # give each label's relations
+    version = 2  # the file format's version: see schema/
+    paths-whose-markers-are-ignored = ["README.md", "tests"]
+    registry-file = ".config/coupled-registry.toml"
+    markers-point-to-registry = true
+    markers-show-relations = true
 
 Every setting is required, so the file shows all that applies. A repository with markers or a
 registry must have the file; one with neither has nothing to set. The paths it excludes are
@@ -27,7 +27,9 @@ ROOT_FILE = "coupled.toml"
 # Where a repository with no settings file is looked in for a registry, which then needs one.
 REGISTRY_FILE = "coupled-registry.toml"
 
-_KNOWN = ("exclude", "registry-file", "markers-point-to-registry", "markers-show-relations")
+_IGNORED_PATHS = "paths-whose-markers-are-ignored"
+_V1_IGNORED_PATHS = "exclude"
+_OTHERS = ("registry-file", "markers-point-to-registry", "markers-show-relations")
 
 
 @final
@@ -47,6 +49,7 @@ class Version(IntEnum):
     """The versions of coupled.toml's format the lint reads."""
 
     V1 = 1
+    V2 = 2
 
 
 @final
@@ -105,25 +108,29 @@ def settings(read: Read | Invalid | None) -> Settings | Invalid:
         case Read():
             match read.version:
                 case Version.V1:
-                    return _v1(read.table, read.where)
+                    return _settings(read.table, read.where, _V1_IGNORED_PATHS)
+                case Version.V2:
+                    return _settings(read.table, read.where, _IGNORED_PATHS)
                 case _:
                     assert_never(read.version)
         case _:
             assert_never(read)
 
 
-def _v1(table: dict[str, object], where: str) -> Settings | Invalid:
-    if unknown := sorted(table.keys() - set(_KNOWN)):
+def _settings(table: dict[str, object], where: str, ignored_paths: str) -> Settings | Invalid:
+    """The settings in a file's table, ignored_paths being its version's name for the paths."""
+    known = (ignored_paths, *_OTHERS)
+    if unknown := sorted(table.keys() - set(known)):
         return Invalid(f"Unknown settings in {where}: {', '.join(unknown)}.", ())
-    if missing := [name for name in _KNOWN if name not in table]:
+    if missing := [name for name in known if name not in table]:
         return Invalid(f"{where} doesn't set {', '.join(missing)}: every setting is required.", ())
-    exclude = as_list(table["exclude"])
-    if exclude is None:
-        return Invalid(f"exclude in {where} must be a list of paths.", ())
+    paths = as_list(table[ignored_paths])
+    if paths is None:
+        return Invalid(f"{ignored_paths} in {where} must be a list of paths.", ())
     excludes: list[str] = []
-    for path in exclude:
+    for path in paths:
         if not isinstance(path, str) or not path:
-            return Invalid(f"exclude in {where} must be a list of paths.", ())
+            return Invalid(f"{ignored_paths} in {where} must be a list of paths.", ())
         excludes.append(path.rstrip("/"))
     registry_file = table["registry-file"]
     if not isinstance(registry_file, str) or not _inside(registry_file):
@@ -146,7 +153,7 @@ def missing_file() -> Invalid:
         (
             "Add it, with:",
             f"version = {max(Version).value}",
-            "exclude = []",
+            f"{_IGNORED_PATHS} = []",
             f'registry-file = "{REGISTRY_FILE}"',
             "markers-show-relations = false",
             "markers-point-to-registry = false",

@@ -23,7 +23,7 @@ pytestmark = pytest.mark.integration
 
 SETTINGS = ".config/coupled.toml"
 EVERY_SETTING = {
-    "exclude": "exclude = []",
+    "paths-whose-markers-are-ignored": "paths-whose-markers-are-ignored = []",
     "registry-file": 'registry-file = "coupled-registry.toml"',
     "markers-show-relations": "markers-show-relations = false",
     "markers-point-to-registry": "markers-point-to-registry = false",
@@ -53,7 +53,7 @@ class Sandbox:
     def settings(self, *lines: str, name: str = SETTINGS) -> None:
         """Writes the settings file with every setting, each of lines in place of its own."""
         given = {line.split(" = ")[0]: line for line in lines}
-        self.file(name, "version = 1", *(EVERY_SETTING | given).values())
+        self.file(name, "version = 2", *(EVERY_SETTING | given).values())
 
     def run(self, *args: str, cwd: Path | None = None) -> Ran:
         env = {**os.environ, "NO_COLOR": "1"}
@@ -189,7 +189,7 @@ def test_an_excluded_path_is_skipped(sandbox: Sandbox) -> None:
 def test_a_path_the_settings_file_excludes_is_skipped(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
-    sandbox.settings('exclude = ["docs/"]')
+    sandbox.settings('paths-whose-markers-are-ignored = ["docs/"]')
     _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
@@ -212,7 +212,7 @@ def test_a_settings_file_at_the_root_is_read_when_there_is_none_in_config(
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
     (sandbox.repo / SETTINGS).unlink()
-    sandbox.settings('exclude = ["docs/"]', name="coupled.toml")
+    sandbox.settings('paths-whose-markers-are-ignored = ["docs/"]', name="coupled.toml")
     _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
@@ -232,7 +232,7 @@ def test_an_excluded_path_adds_to_the_settings_file_s(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
     sandbox.file("build/c.py", "X = 3  # COUPLED:upload-limit: app")
-    sandbox.settings('exclude = ["docs"]')
+    sandbox.settings('paths-whose-markers-are-ignored = ["docs"]')
     _ = sandbox.lint("--update", "upload-limit", "-x", "build")
     assert_clean(sandbox.lint("-x", "build"))
 
@@ -241,7 +241,7 @@ def test_a_settings_file_with_no_version_is_reported_and_nothing_is_changed(
     sandbox: Sandbox,
 ) -> None:
     upload(sandbox, 8)
-    sandbox.file(SETTINGS, 'exclude = ["docs"]')
+    sandbox.file(SETTINGS, 'paths-whose-markers-are-ignored = ["docs"]')
     before = (sandbox.repo / "coupled-registry.toml").read_text()
     ran = sandbox.review("upload-limit")
     assert ran.status == 1

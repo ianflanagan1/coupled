@@ -22,7 +22,7 @@ NOT_A_REGISTRY = Invalid(
 
 
 EVERY: dict[str, object] = {
-    "exclude": [],
+    "paths-whose-markers-are-ignored": [],
     "registry-file": REGISTRY_FILE,
     "markers-show-relations": False,
     "markers-point-to-registry": False,
@@ -31,7 +31,7 @@ EVERY: dict[str, object] = {
 
 def read(changes: dict[str, object]) -> Read:
     """A file with every setting, changed as changes says."""
-    return Read(Version.V1, EVERY | changes, WHERE)
+    return Read(Version.V2, EVERY | changes, WHERE)
 
 
 IN_BOTH = Invalid(f"There are settings in both {FILE} and {ROOT_FILE}: keep one of them.", ())
@@ -54,7 +54,7 @@ def test_settings_files_in_both_places_are_invalid() -> None:
 
 
 def test_settings_files_in_both_places_are_invalid_even_when_one_cannot_be_read() -> None:
-    invalid = Invalid("No version in " + WHERE + ".", ("Add version = 1.",))
+    invalid = Invalid("No version in " + WHERE + ".", ("Add version = 2.",))
     assert one_file(invalid, read({})) == IN_BOTH
     assert one_file(read({}), invalid) == IN_BOTH
 
@@ -67,44 +67,60 @@ def test_a_file_can_exclude_nothing() -> None:
     assert settings(read({})) == Settings([], REGISTRY_FILE, OFF)
 
 
-def test_the_paths_under_exclude_are_the_excludes() -> None:
-    found = settings(read({"exclude": ["README.md", "tests"]}))
+def test_the_paths_whose_markers_are_ignored_are_the_excludes() -> None:
+    found = settings(read({"paths-whose-markers-are-ignored": ["README.md", "tests"]}))
     assert found == Settings(["README.md", "tests"], REGISTRY_FILE, OFF)
 
 
+def test_version_1_with_its_shorter_name_is_still_read() -> None:
+    table = {
+        name: value for name, value in EVERY.items() if name != "paths-whose-markers-are-ignored"
+    }
+    found = settings(Read(Version.V1, table | {"exclude": ["tests"]}, WHERE))
+    assert found == Settings(["tests"], REGISTRY_FILE, OFF)
+
+
 def test_a_trailing_slash_on_an_excluded_path_is_dropped() -> None:
-    assert settings(read({"exclude": ["docs/"]})) == Settings(["docs"], REGISTRY_FILE, OFF)
+    assert settings(read({"paths-whose-markers-are-ignored": ["docs/"]})) == Settings(
+        ["docs"], REGISTRY_FILE, OFF
+    )
 
 
 def test_a_file_that_cannot_be_read_stays_invalid() -> None:
-    invalid = Invalid("No version in " + WHERE + ".", ("Add version = 1.",))
+    invalid = Invalid("No version in " + WHERE + ".", ("Add version = 2.",))
     assert settings(invalid) == invalid
 
 
 def test_a_setting_the_lint_does_not_know_is_invalid() -> None:
-    found = settings(read({"exclude": [], "skip": [], "also": 1}))
+    found = settings(read({"paths-whose-markers-are-ignored": [], "skip": [], "also": 1}))
     assert found == Invalid(f"Unknown settings in {WHERE}: also, skip.", ())
 
 
-def test_an_exclude_that_is_not_a_list_is_invalid() -> None:
-    found = settings(read({"exclude": "tests"}))
-    assert found == Invalid(f"exclude in {WHERE} must be a list of paths.", ())
+def test_ignored_paths_that_are_not_a_list_is_invalid() -> None:
+    found = settings(read({"paths-whose-markers-are-ignored": "tests"}))
+    assert found == Invalid(
+        f"paths-whose-markers-are-ignored in {WHERE} must be a list of paths.", ()
+    )
 
 
 def test_an_excluded_path_that_is_not_text_is_invalid() -> None:
-    found = settings(read({"exclude": ["tests", 3]}))
-    assert found == Invalid(f"exclude in {WHERE} must be a list of paths.", ())
+    found = settings(read({"paths-whose-markers-are-ignored": ["tests", 3]}))
+    assert found == Invalid(
+        f"paths-whose-markers-are-ignored in {WHERE} must be a list of paths.", ()
+    )
 
 
 def test_an_empty_excluded_path_is_invalid() -> None:
-    found = settings(read({"exclude": [""]}))
-    assert found == Invalid(f"exclude in {WHERE} must be a list of paths.", ())
+    found = settings(read({"paths-whose-markers-are-ignored": [""]}))
+    assert found == Invalid(
+        f"paths-whose-markers-are-ignored in {WHERE} must be a list of paths.", ()
+    )
 
 
 def test_a_setting_left_out_is_named() -> None:
     for name in EVERY:
         kept = {key: value for key, value in EVERY.items() if key != name}
-        assert settings(Read(Version.V1, kept, WHERE)) == Invalid(
+        assert settings(Read(Version.V2, kept, WHERE)) == Invalid(
             f"{WHERE} doesn't set {name}: every setting is required.", ()
         )
 

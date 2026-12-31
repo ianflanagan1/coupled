@@ -33,7 +33,7 @@ When the lint can't read a site's value from its line, a regex between slashes a
 
 A marker describes the code before its comment on its line, or for a marker on a comment line, the first line of code after it, past any other comment lines but not a blank line. The lint tells comments from code by the file's own comment syntax, which it knows by the file's extension or name, such as `%` in Erlang and `(* *)` in OCaml; a file of a kind it doesn't know takes the common ones, `#`, `//`, `;`, `--`, `/* */`, `<!-- -->` and `{# #}`. `COUPLED:<key>:END`, in a comment after the last line of a block, closes the nearest marker of its key above it, so that it describes every line down to the END. A block needs one only when it's more than one line, whatever its group's ops: a set of members on one line, like a site of a value op, is the line its marker describes. Blocks of different keys can nest but not overlap.
 
-A file whose `COUPLED:` text is all examples, such as the ianf-coupled skill copied into a repository's `.claude/skills/`, says so with `COUPLED:IGNORE-FILE` on a line of its own, alone or alone in a comment, such as `<!-- COUPLED:IGNORE-FILE -->`. The lint and the hooks then skip the whole file, wherever it is, with no setting. Written inside a line, as here, it's only a mention. Use it for a file that travels between repositories; for paths of one repository's own, such as test fixtures, use `exclude`.
+A file whose `COUPLED:` text is all examples, such as the ianf-coupled skill copied into a repository's `.claude/skills/`, says so with `COUPLED:IGNORE-FILE` on a line of its own, alone or alone in a comment, such as `<!-- COUPLED:IGNORE-FILE -->`. The lint and the hooks then skip the whole file, wherever it is, with no setting. Written inside a line, as here, it's only a mention. Use it for a file that travels between repositories; for paths of one repository's own, such as test fixtures, use `paths-whose-markers-are-ignored`.
 
 Each group has a table in the registry, named `["COUPLED:<key>:"]`, which gives these fields in this order, and the lint reports one out of it:
 
@@ -132,16 +132,16 @@ In a git work tree it scans tracked files plus untracked files that aren't ignor
 A repository sets the paths to exclude on every run, where its registry is, and whether markers carry a message, in `.config/coupled.toml`, committed with its code. Keeping it in `.config/` leaves the root for the files people look for there; it can be `coupled.toml` at the root instead, but not both, and settings in both places stop the run:
 
 ```toml
-#:schema https://raw.githubusercontent.com/ianflanagan1/coupled/main/schema/coupled.v1.json
-version = 1
-exclude = ["docs", "tests/fixtures"]
+#:schema https://raw.githubusercontent.com/ianflanagan1/coupled/main/schema/coupled.v2.json
+version = 2
+paths-whose-markers-are-ignored = ["docs", "tests/fixtures"]
 registry-file = ".config/coupled-registry.toml"
 markers-show-relations = true
 markers-point-to-registry = true
 ```
 
-- `version`: the version of the file's format, which is 1.
-- `exclude`: path prefixes, relative to the directory scanned, whose markers aren't checked, such as examples and test fixtures. `[]` for none.
+- `version`: the version of the file's format, which is 2. Version 1, whose `paths-whose-markers-are-ignored` is called `exclude`, is still read.
+- `paths-whose-markers-are-ignored`: path prefixes, relative to the directory scanned, whose markers aren't checked, such as examples and test fixtures. `[]` for none.
 - `registry-file`: the registry's path, relative to the directory scanned and inside it, so not absolute and with no `..`. The lint doesn't move a registry: when you change this, move the file too.
 - `markers-show-relations` and `markers-point-to-registry`: what follows each marker's label. `markers-show-relations` gives the site's own relations as seen from it, so any reader, a person in an editor among them, sees what must hold without opening the registry. `markers-point-to-registry` says what to search for and which file describes the group, for a reader who doesn't know the convention, such as an AI agent without the ianf-coupled skill or its hooks; a reader who knows it can do without. With both on, the relations come first. A site no relation names gets no relations. `--fix` writes the message from the registry, or drops it when both are off, and the lint reports one that differs from what `--fix` would write, so it's never stale:
 

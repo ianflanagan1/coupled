@@ -37,8 +37,8 @@ is reported until the group is reviewed and recorded with --update <key>, which
 names each group it records.
 
 <dir>/.config/coupled.toml, or <dir>/coupled.toml but not both, if it's
-there, sets beside version = 1 the path prefixes to exclude on every run, as
-exclude = ["docs", "tests"], the registry, as
+there, sets beside version = 2 the path prefixes to exclude on every run, as
+paths-whose-markers-are-ignored = ["docs", "tests"], the registry, as
 registry-file = ".config/coupled-registry.toml", and what follows each
 marker's label: markers-show-relations = true for the site's own relations,
 and markers-point-to-registry = true for what to search for and which file

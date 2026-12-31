@@ -80,8 +80,8 @@ class Repo:
 
 
 EXCLUDING_DOCS = (
-    "version = 1",
-    'exclude = ["docs"]',
+    "version = 2",
+    'paths-whose-markers-are-ignored = ["docs"]',
     'registry-file = "coupled-registry.toml"',
     "markers-show-relations = false",
     "markers-point-to-registry = false",
