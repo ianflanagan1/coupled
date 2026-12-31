@@ -141,9 +141,9 @@ markers-point-to-registry = true
 ```
 
 - `version`: the version of the file's format, which is 1.
-- `exclude`: path prefixes, relative to the directory scanned, whose markers aren't checked, such as examples and test fixtures. None by default.
-- `registry-file`: the registry's path, relative to the directory scanned and inside it, so not absolute and with no `..`. `coupled-registry.toml` by default. The lint doesn't move a registry: when you change this, move the file too.
-- `markers-show-relations` and `markers-point-to-registry`: what follows each marker's label, each `false` by default. `markers-show-relations` gives the site's own relations as seen from it, so any reader, a person in an editor among them, sees what must hold without opening the registry. `markers-point-to-registry` says what to search for and which file describes the group, for a reader who doesn't know the convention, such as an AI agent without the ianf-coupled skill or its hooks; a reader who knows it can do without. With both on, the relations come first. A site no relation names gets no relations. `--fix` writes the message from the registry, or drops it when both are off, and the lint reports one that differs from what `--fix` would write, so it's never stale:
+- `exclude`: path prefixes, relative to the directory scanned, whose markers aren't checked, such as examples and test fixtures. `[]` for none.
+- `registry-file`: the registry's path, relative to the directory scanned and inside it, so not absolute and with no `..`. The lint doesn't move a registry: when you change this, move the file too.
+- `markers-show-relations` and `markers-point-to-registry`: what follows each marker's label. `markers-show-relations` gives the site's own relations as seen from it, so any reader, a person in an editor among them, sees what must hold without opening the registry. `markers-point-to-registry` says what to search for and which file describes the group, for a reader who doesn't know the convention, such as an AI agent without the ianf-coupled skill or its hooks; a reader who knows it can do without. With both on, the relations come first. A site no relation names gets no relations. `--fix` writes the message from the registry, or drops it when both are off, and the lint reports one that differs from what `--fix` would write, so it's never stale:
 
   ```python
   MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. Must be <= proxy.
@@ -151,7 +151,7 @@ markers-point-to-registry = true
   MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. Must be <= proxy. Change only with every "COUPLED:upload-limit:" site, per coupled-registry.toml.
   ```
 
-The file is optional. The lint reads the copy on disk in the directory it scans, so a branch that adds fixtures can exclude them in the same change. A file that isn't valid TOML, has no `version` or one the lint doesn't read, holds a setting it doesn't know, or names a registry outside the repository stops the run with `⚠️` and exit status 1, before anything is changed. It's read with [repo-settings](https://github.com/ianflanagan1/repo-settings), and its schema is in `schema/`.
+Every setting is required, and so is the file in a repository with markers or a registry; one with neither has nothing to set. The lint reads the copy on disk in the directory it scans, so a branch that adds fixtures can exclude them in the same change. A file that isn't valid TOML, has no `version` or one the lint doesn't read, leaves a setting out, holds a setting it doesn't know, or names a registry outside the repository stops the run with `⚠️` and exit status 1, before anything is changed. It's read with [repo-settings](https://github.com/ianflanagan1/repo-settings), and its schema is in `schema/`.
 
 ## The Claude Code hooks
 

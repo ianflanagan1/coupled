@@ -2,13 +2,15 @@
 coupled.toml at its root, but not both:
 
     version = 1                                      # the file format's version: see schema/
-    exclude = ["README.md", "tests"]                 # paths not checked; none by default
-    registry-file = ".config/coupled-registry.toml"  # coupled-registry.toml by default
-    markers-point-to-registry = true                 # say where each group is; off by default
-    markers-show-relations = true                    # give each label's relations; off by default
+    exclude = ["README.md", "tests"]                 # paths not checked
+    registry-file = ".config/coupled-registry.toml"  # the registry's path
+    markers-point-to-registry = true                 # say where each group is
+    markers-show-relations = true                    # give each label's relations
 
-A repository needn't have the file. The paths it excludes are skipped on every run, so the check
-and --update can't disagree about them, nor about which file is the registry.
+Every setting is required, so the file shows all that applies. A repository with markers or a
+registry must have the file; one with neither has nothing to set. The paths it excludes are
+skipped on every run, so the check and --update can't disagree about them, nor about which file is
+the registry.
 """
 
 from dataclasses import dataclass
@@ -22,7 +24,7 @@ from coupled.core.decoded import as_list
 FILE = ".config/coupled.toml"
 ROOT_FILE = "coupled.toml"
 
-# The registry's path from the repository's root, unless the settings name another.
+# Where a repository with no settings file is looked in for a registry, which then needs one.
 REGISTRY_FILE = "coupled-registry.toml"
 
 _KNOWN = ("exclude", "registry-file", "markers-point-to-registry", "markers-show-relations")
@@ -88,8 +90,8 @@ def one_file(
     return in_config if in_config is not None else at_root
 
 
-def defaults() -> Settings:
-    """The settings of a repository with no settings file."""
+def without_file() -> Settings:
+    """What to look for markers by where there's no settings file."""
     return Settings([], REGISTRY_FILE, MarkerMessage(pointer=False, relations=False))
 
 
@@ -97,7 +99,7 @@ def settings(read: Read | Invalid | None) -> Settings | Invalid:
     """The settings a repository's file gives, read being None when it has no file."""
     match read:
         case None:
-            return defaults()
+            return without_file()
         case Invalid():
             return read
         case Read():
@@ -113,7 +115,9 @@ def settings(read: Read | Invalid | None) -> Settings | Invalid:
 def _v1(table: dict[str, object], where: str) -> Settings | Invalid:
     if unknown := sorted(table.keys() - set(_KNOWN)):
         return Invalid(f"Unknown settings in {where}: {', '.join(unknown)}.", ())
-    exclude = as_list(table.get("exclude", []))
+    if missing := [name for name in _KNOWN if name not in table]:
+        return Invalid(f"{where} doesn't set {', '.join(missing)}: every setting is required.", ())
+    exclude = as_list(table["exclude"])
     if exclude is None:
         return Invalid(f"exclude in {where} must be a list of paths.", ())
     excludes: list[str] = []
@@ -121,18 +125,33 @@ def _v1(table: dict[str, object], where: str) -> Settings | Invalid:
         if not isinstance(path, str) or not path:
             return Invalid(f"exclude in {where} must be a list of paths.", ())
         excludes.append(path.rstrip("/"))
-    registry_file = table.get("registry-file", REGISTRY_FILE)
+    registry_file = table["registry-file"]
     if not isinstance(registry_file, str) or not _inside(registry_file):
         return Invalid(
             f"registry-file in {where} must be the path of a file inside the repository.", ()
         )
-    pointer = table.get("markers-point-to-registry", False)
+    pointer = table["markers-point-to-registry"]
     if not isinstance(pointer, bool):
         return Invalid(f"markers-point-to-registry in {where} must be true or false.", ())
-    relations = table.get("markers-show-relations", False)
+    relations = table["markers-show-relations"]
     if not isinstance(relations, bool):
         return Invalid(f"markers-show-relations in {where} must be true or false.", ())
     return Settings(excludes, registry_file, MarkerMessage(pointer=pointer, relations=relations))
+
+
+def missing_file() -> Invalid:
+    """What's wrong with a repository that has markers or a registry, but no settings file."""
+    return Invalid(
+        f"No {FILE}, which a repository with COUPLED markers or a registry needs.",
+        (
+            "Add it, with:",
+            f"version = {max(Version).value}",
+            "exclude = []",
+            f'registry-file = "{REGISTRY_FILE}"',
+            "markers-show-relations = false",
+            "markers-point-to-registry = false",
+        ),
+    )
 
 
 def _inside(path: str) -> bool:

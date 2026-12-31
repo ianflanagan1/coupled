@@ -9,6 +9,7 @@ from coupled.core.settings import (
     Version,
     one_file,
     settings,
+    without_file,
 )
 
 WHERE = ".config/coupled.toml"
@@ -20,8 +21,17 @@ NOT_A_REGISTRY = Invalid(
 )
 
 
-def read(table: dict[str, object]) -> Read:
-    return Read(Version.V1, table, WHERE)
+EVERY: dict[str, object] = {
+    "exclude": [],
+    "registry-file": REGISTRY_FILE,
+    "markers-show-relations": False,
+    "markers-point-to-registry": False,
+}
+
+
+def read(changes: dict[str, object]) -> Read:
+    """A file with every setting, changed as changes says."""
+    return Read(Version.V1, EVERY | changes, WHERE)
 
 
 IN_BOTH = Invalid(f"There are settings in both {FILE} and {ROOT_FILE}: keep one of them.", ())
@@ -49,11 +59,11 @@ def test_settings_files_in_both_places_are_invalid_even_when_one_cannot_be_read(
     assert one_file(read({}), invalid) == IN_BOTH
 
 
-def test_a_repository_with_no_settings_file_excludes_nothing() -> None:
-    assert settings(None) == Settings([], REGISTRY_FILE, OFF)
+def test_with_no_settings_file_markers_are_looked_for_everywhere() -> None:
+    assert settings(None) == without_file() == Settings([], REGISTRY_FILE, OFF)
 
 
-def test_a_file_that_sets_nothing_excludes_nothing() -> None:
+def test_a_file_can_exclude_nothing() -> None:
     assert settings(read({})) == Settings([], REGISTRY_FILE, OFF)
 
 
@@ -91,9 +101,12 @@ def test_an_empty_excluded_path_is_invalid() -> None:
     assert found == Invalid(f"exclude in {WHERE} must be a list of paths.", ())
 
 
-def test_a_file_that_names_no_registry_uses_the_registry_at_the_root() -> None:
-    found = settings(read({"exclude": ["docs"]}))
-    assert found == Settings(["docs"], "coupled-registry.toml", OFF)
+def test_a_setting_left_out_is_named() -> None:
+    for name in EVERY:
+        kept = {key: value for key, value in EVERY.items() if key != name}
+        assert settings(Read(Version.V1, kept, WHERE)) == Invalid(
+            f"{WHERE} doesn't set {name}: every setting is required.", ()
+        )
 
 
 def test_the_path_under_registry_is_the_registry() -> None:

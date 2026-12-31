@@ -4,3 +4,5 @@ registry-file = ".config/coupled-registry.toml"
 # The README's examples and the tests' fixtures are markers by design, some of them broken, and
 # examples/demo is a repository of its own, with its own registry.
 exclude = ["README.md", "examples", "tests"]
+markers-show-relations = false
+markers-point-to-registry = false

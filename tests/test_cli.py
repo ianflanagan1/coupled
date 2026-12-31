@@ -22,6 +22,12 @@ import pytest
 pytestmark = pytest.mark.integration
 
 SETTINGS = ".config/coupled.toml"
+EVERY_SETTING = {
+    "exclude": "exclude = []",
+    "registry-file": 'registry-file = "coupled-registry.toml"',
+    "markers-show-relations": "markers-show-relations = false",
+    "markers-point-to-registry": "markers-point-to-registry = false",
+}
 DEMO = Path(__file__).parent.parent / "examples" / "demo"
 
 
@@ -38,10 +44,16 @@ class Sandbox:
         self.root = root
         self.repo = root / "repo"
         self.repo.mkdir()
+        self.settings()
 
     def file(self, name: str, *lines: str) -> None:
         """Writes the lines to name in the repository."""
         _write(self.repo / name, lines)
+
+    def settings(self, *lines: str, name: str = SETTINGS) -> None:
+        """Writes the settings file with every setting, each of lines in place of its own."""
+        given = {line.split(" = ")[0]: line for line in lines}
+        self.file(name, "version = 1", *(EVERY_SETTING | given).values())
 
     def run(self, *args: str, cwd: Path | None = None) -> Ran:
         env = {**os.environ, "NO_COLOR": "1"}
@@ -177,7 +189,7 @@ def test_an_excluded_path_is_skipped(sandbox: Sandbox) -> None:
 def test_a_path_the_settings_file_excludes_is_skipped(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
-    sandbox.file(SETTINGS, "version = 1", 'exclude = ["docs/"]')
+    sandbox.settings('exclude = ["docs/"]')
     _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
@@ -199,7 +211,8 @@ def test_a_settings_file_at_the_root_is_read_when_there_is_none_in_config(
 ) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
-    sandbox.file("coupled.toml", "version = 1", 'exclude = ["docs/"]')
+    (sandbox.repo / SETTINGS).unlink()
+    sandbox.settings('exclude = ["docs/"]', name="coupled.toml")
     _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
 
@@ -208,7 +221,6 @@ def test_settings_files_in_both_places_are_reported_and_nothing_is_changed(
     sandbox: Sandbox,
 ) -> None:
     upload(sandbox, 8)
-    sandbox.file(SETTINGS, "version = 1")
     sandbox.file("coupled.toml", "version = 1")
     before = (sandbox.repo / "coupled-registry.toml").read_text()
     ran = sandbox.review("upload-limit")
@@ -220,7 +232,7 @@ def test_an_excluded_path_adds_to_the_settings_file_s(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
     sandbox.file("docs/b.py", "X = 2  # COUPLED:upload-limit: app")
     sandbox.file("build/c.py", "X = 3  # COUPLED:upload-limit: app")
-    sandbox.file(SETTINGS, "version = 1", 'exclude = ["docs"]')
+    sandbox.settings('exclude = ["docs"]')
     _ = sandbox.lint("--update", "upload-limit", "-x", "build")
     assert_clean(sandbox.lint("-x", "build"))
 
@@ -238,22 +250,35 @@ def test_a_settings_file_with_no_version_is_reported_and_nothing_is_changed(
 
 
 def test_a_setting_the_lint_does_not_know_is_reported(sandbox: Sandbox) -> None:
-    sandbox.file(SETTINGS, "version = 1", "skip = []")
+    sandbox.settings("skip = []")
     assert_problem(sandbox.lint(), "coupled.toml: skip.")
+
+
+def test_markers_or_a_registry_with_no_settings_file_are_reported_and_nothing_is_changed(
+    sandbox: Sandbox,
+) -> None:
+    (sandbox.repo / SETTINGS).unlink()
+    marked = f"MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. {MESSAGE}"
+    sandbox.file("app.py", marked)
+    assert_problem(sandbox.lint("--fix"), "No .config/coupled.toml, which a repository")
+    assert (sandbox.repo / "app.py").read_text() == f"{marked}\n"
+    (sandbox.repo / "app.py").unlink()
+    sandbox.registry(*UPLOAD)
+    assert_problem(sandbox.lint(), "No .config/coupled.toml, which a repository")
 
 
 def test_the_registry_is_the_file_the_settings_file_names(sandbox: Sandbox) -> None:
     sandbox.file("app.py", "MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app")
     sandbox.file("nginx.conf", "client_max_body_size 10m;  # COUPLED:upload-limit: proxy")
     sandbox.file(".config/coupled-registry.toml", "version = 1", *UPLOAD)
-    sandbox.file(SETTINGS, "version = 1", 'registry-file = ".config/coupled-registry.toml"')
+    sandbox.settings('registry-file = ".config/coupled-registry.toml"')
     _ = sandbox.review("upload-limit")
     assert_clean(sandbox.lint())
     assert "[reviewed." in (sandbox.repo / ".config/coupled-registry.toml").read_text()
 
 
 def test_a_registry_outside_the_repository_is_reported(sandbox: Sandbox) -> None:
-    sandbox.file(SETTINGS, "version = 1", 'registry-file = "../coupled-registry.toml"')
+    sandbox.settings('registry-file = "../coupled-registry.toml"')
     assert_problem(sandbox.lint(), "must be the path of a file inside the repository")
 
 
@@ -339,7 +364,7 @@ def test_sites_with_no_file_are_named_as_not_checked(sandbox: Sandbox) -> None:
 
 def test_fix_writes_the_message_when_the_settings_turn_it_on(sandbox: Sandbox) -> None:
     upload(sandbox, 8)
-    sandbox.file(SETTINGS, "version = 1", "markers-point-to-registry = true")
+    sandbox.settings("markers-point-to-registry = true")
     assert_problem(sandbox.lint(), "--fix does it")
     _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (sandbox.repo / "app.py").read_text() == (
@@ -352,7 +377,7 @@ def test_fix_writes_each_site_s_relations_alone_when_the_settings_ask_only_for_t
     sandbox: Sandbox,
 ) -> None:
     upload(sandbox, 8)
-    sandbox.file(SETTINGS, "version = 1", "markers-show-relations = true")
+    sandbox.settings("markers-show-relations = true")
     _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (sandbox.repo / "app.py").read_text() == (
         "MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. Must be <= proxy.\n"
@@ -364,9 +389,7 @@ def test_fix_writes_each_site_s_relations_before_the_pointer_when_both_are_on(
     sandbox: Sandbox,
 ) -> None:
     upload(sandbox, 8)
-    sandbox.file(
-        SETTINGS, "version = 1", "markers-show-relations = true", "markers-point-to-registry = true"
-    )
+    sandbox.settings("markers-show-relations = true", "markers-point-to-registry = true")
     _ = sandbox.lint("--fix", "--update", "upload-limit")
     assert (sandbox.repo / "app.py").read_text() == (
         f"MAX_UPLOAD_MB = 8  # COUPLED:upload-limit: app. Must be <= proxy. {MESSAGE}\n"
@@ -497,6 +520,7 @@ def test_an_end_after_a_marker_of_a_value_group_is_reported(sandbox: Sandbox) ->
 
 
 def test_a_directory_with_no_markers_exits_zero(sandbox: Sandbox) -> None:
+    (sandbox.repo / SETTINGS).unlink()
     sandbox.file("a.py", "X = 1")
     ran = sandbox.lint()
     assert_clean(ran)

@@ -18,9 +18,9 @@ from coupled.core.settings import (
     Invalid,
     Read,
     Settings,
-    defaults,
     one_file,
     settings,
+    without_file,
 )
 
 
@@ -98,12 +98,12 @@ class Hook:
         None if its settings leave path alone."""
         root = self._repositories.root(str(Path(path).parent))
         if root is None:
-            return None, defaults()
+            return None, without_file()
         chosen = settings(
             one_file(self._settings.read(root, FILE), self._settings.read(root, ROOT_FILE))
         )
         if isinstance(chosen, Invalid):
-            chosen = defaults()
+            chosen = without_file()
         relative = os.path.relpath(path, root)
         if relative == chosen.registry_file or excluded(relative, chosen.excludes):
             return None

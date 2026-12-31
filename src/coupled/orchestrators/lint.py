@@ -25,7 +25,16 @@ from coupled.core.check import (
 from coupled.core.markers import Marker
 from coupled.core.registry import Registry, Unparseable
 from coupled.core.rewrite import wanted, with_messages
-from coupled.core.settings import FILE, ROOT_FILE, Invalid, Read, Settings, one_file, settings
+from coupled.core.settings import (
+    FILE,
+    ROOT_FILE,
+    Invalid,
+    Read,
+    Settings,
+    missing_file,
+    one_file,
+    settings,
+)
 
 
 class MarkerSearch(Protocol):
@@ -92,13 +101,14 @@ class Lint:
         """Lints the repository at root, leaving out the paths its settings exclude and the
         excludes given, after recording the groups of the keys in update as reviewed. Invalid,
         with nothing changed, when its settings can't be used."""
-        found = settings(
-            one_file(self._settings.read(root, FILE), self._settings.read(root, ROOT_FILE))
-        )
+        file = one_file(self._settings.read(root, FILE), self._settings.read(root, ROOT_FILE))
+        found = settings(file)
         if isinstance(found, Invalid):
             return found
         excludes = found.excludes + excludes
         gathered = self._gather(root, excludes, found)
+        if file is None and (gathered.sites or gathered.registry is not None):
+            return missing_file()
         fixed: list[str] = []
         if fix:
             fixed = self._fix(root, gathered, found)

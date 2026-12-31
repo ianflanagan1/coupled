@@ -11,6 +11,13 @@ keep-on-reuse = [".devbox", ".venv", ".ruff_cache"]
 # since it holds the absolute path.
 copy-from-target-when-new = []
 
+# Gitignored files copied from the main worktree on acquire. There are none.
+copy-from-main = []
+
+# Gitignored cache folders copied from the last pool worktree that landed. There are
+# none.
+copy-cache-from-last-landed-pool-worktree = []
+
 # The lockfiles whose change makes a land run both install commands below.
 # Each worktree builds its own .venv from uv.lock; the installed command runs
 # from the main worktree's, so a package out of step there breaks it.
